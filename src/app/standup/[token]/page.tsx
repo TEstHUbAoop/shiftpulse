@@ -15,6 +15,11 @@ import {
   formatCurrency,
   formatDurationMinutes,
 } from "@/lib/fx";
+import {
+  formatShortTimeInTimezone,
+  getCityLabel,
+  getTimezoneAbbreviation,
+} from "@/lib/timezones";
 import { BrandMark } from "@/components/BrandMark";
 import { ClientApproveButton } from "@/components/ClientApproveButton";
 import type {
@@ -64,9 +69,25 @@ export default async function PublicStandupPage({
     report.rate_type || "hourly"
   );
 
-  const shiftDate = new Date(
-    report.ended_at || report.started_at
-  ).toLocaleDateString("en-US", {
+  const startDateObj = new Date(report.started_at);
+  const endDateObj = report.ended_at ? new Date(report.ended_at) : null;
+  const clientTz = report.client_timezone || "America/New_York";
+  const workerTz = report.worker_timezone || "Asia/Manila";
+
+  const clientStartStr = formatShortTimeInTimezone(startDateObj, clientTz);
+  const clientEndStr = endDateObj
+    ? formatShortTimeInTimezone(endDateObj, clientTz)
+    : "Active";
+  const clientTzAbbr = getTimezoneAbbreviation(startDateObj, clientTz);
+
+  const workerStartStr = formatShortTimeInTimezone(startDateObj, workerTz);
+  const workerEndStr = endDateObj
+    ? formatShortTimeInTimezone(endDateObj, workerTz)
+    : "Active";
+  const workerTzAbbr = getTimezoneAbbreviation(startDateObj, workerTz);
+
+  const shiftDate = (endDateObj || startDateObj).toLocaleDateString("en-US", {
+    timeZone: clientTz,
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -139,14 +160,16 @@ export default async function PublicStandupPage({
 
             <div className="px-5 py-4">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Session (UTC)
+                Clock In / Out ({getCityLabel(clientTz)})
               </div>
-              <div className="mt-1.5 flex items-center gap-1 tabular-mono text-xs font-semibold text-slate-800">
-                <Clock className="h-3.5 w-3.5 text-sky-600" />
-                {new Date(report.started_at).toISOString().slice(11, 16)}–
-                {report.ended_at
-                  ? new Date(report.ended_at).toISOString().slice(11, 16)
-                  : "Live"}
+              <div className="mt-1 flex items-center gap-1 tabular-mono text-xs font-bold text-slate-900">
+                <Clock className="h-3.5 w-3.5 shrink-0 text-sky-600" />
+                <span>
+                  {clientStartStr} to {clientEndStr} {clientTzAbbr}
+                </span>
+              </div>
+              <div className="mt-0.5 tabular-mono text-[10px] text-slate-500">
+                Worker: {workerStartStr} to {workerEndStr} {workerTzAbbr}
               </div>
             </div>
           </div>

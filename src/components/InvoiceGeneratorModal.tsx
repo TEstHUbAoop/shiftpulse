@@ -1,7 +1,8 @@
 "use client";
 
-import { Printer, X, CheckCircle2 } from "lucide-react";
-import { formatCurrency } from "@/lib/fx";
+import { Printer, X, CheckCircle2, ShieldCheck } from "lucide-react";
+import { formatCurrency, formatRateUnit } from "@/lib/fx";
+import { BrandMark } from "@/components/BrandMark";
 import type { InvoiceWithClient, Profile } from "@/types/database";
 
 interface InvoiceGeneratorModalProps {
@@ -21,27 +22,33 @@ export function InvoiceGeneratorModal({
   if (!invoice) return null;
 
   const billingCurrency = invoice.clients?.billing_currency ?? "USD";
-  const hourlyRate = Number(invoice.clients?.hourly_rate ?? 0);
+  const rate = Number(invoice.clients?.hourly_rate ?? 0);
+  const rateType = invoice.clients?.rate_type || "hourly";
+  const issueDate = new Date(invoice.created_at).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#101828]/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="invoice-sheet-title"
     >
-      <div className="print-only-sheet w-full max-w-2xl rounded-lg border border-[#E4E7EC] bg-white shadow-xl">
+      <div className="print-only-sheet w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl">
         {/* Top Action Bar (hidden when printing) */}
-        <div className="no-print flex items-center justify-between border-b border-[#E4E7EC] px-6 py-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#101828]">
-            <CheckCircle2 className="h-4 w-4 text-[#067647]" />
-            <span>Client Invoice Sheet</span>
+        <div className="no-print flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-3.5">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <span>Commercial Invoice Sheet</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#101828] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1D2939]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
             >
               <Printer className="h-3.5 w-3.5" />
               Print / Save PDF
@@ -49,7 +56,7 @@ export function InvoiceGeneratorModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md p-1.5 text-[#475467] transition hover:bg-[#F8F9FA] hover:text-[#101828]"
+              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-900"
               aria-label="Close invoice modal"
             >
               <X className="h-4 w-4" />
@@ -57,98 +64,125 @@ export function InvoiceGeneratorModal({
           </div>
         </div>
 
-        {/* Printable Invoice Body */}
-        <div className="p-8">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E4E7EC] pb-6">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-widest text-[#067647]">
-                INVOICE
+        {/* Branded Navy Accent Top Strip */}
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#0F172A] via-[#059669] to-[#0284C7]" />
+
+        {/* Printable Commercial Invoice Body (US / International Standard) */}
+        <div className="p-8 sm:p-10">
+          {/* Header: Brand Logo + Invoice Metadata */}
+          <div className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-7">
+            <div className="flex items-center gap-3">
+              <BrandMark size="md" />
+              <div>
+                <div className="font-heading text-lg font-bold tracking-tight text-slate-900">
+                  ShiftPulse
+                </div>
+                <div className="text-[11px] font-medium text-slate-500">
+                  Verified Contractor Billing Ledger
+                </div>
+              </div>
+            </div>
+
+            <div className="text-right">
+              <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-emerald-700">
+                Commercial Invoice
               </div>
               <h2
                 id="invoice-sheet-title"
-                className="mt-1 tabular-mono text-2xl font-bold text-[#101828]"
+                className="mt-1 tabular-mono text-2xl font-bold text-slate-900"
               >
                 {invoice.invoice_number}
               </h2>
-              <p className="mt-1 text-xs text-[#475467]">
-                Issued {new Date(invoice.created_at).toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </p>
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-bold text-[#101828]">
-                {profile.full_name || "Independent Contractor"}
-              </div>
-              {profile.tin_number && (
-                <div className="mt-1 tabular-mono text-xs text-[#475467]">
-                  TIN: {profile.tin_number}
-                </div>
-              )}
-              <div className="mt-1 inline-block rounded-full border border-[#E4E7EC] bg-[#F8F9FA] px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#475467]">
-                Status: {invoice.status}
+              <div className="mt-1.5 flex items-center justify-end gap-2 text-xs text-slate-500">
+                <span>Issued {issueDate}</span>
+                <span>·</span>
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                  {invoice.status}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+          {/* US/International Standard FROM / BILL TO / TERMS Grid */}
+          <div className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-3">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
-                Bill To
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                From (Contractor)
               </div>
-              <div className="mt-1.5 text-sm font-semibold text-[#101828]">
+              <div className="mt-1.5 text-sm font-bold text-slate-900">
+                {profile.full_name || "Independent Contractor"}
+              </div>
+              {profile.tin_number && (
+                <div className="mt-1 tabular-mono text-xs text-slate-600">
+                  Tax ID / TIN: {profile.tin_number}
+                </div>
+              )}
+              <div className="mt-0.5 text-xs text-slate-500">
+                Home Currency: {profile.home_currency}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Bill To (Client)
+              </div>
+              <div className="mt-1.5 text-sm font-bold text-slate-900">
                 {invoice.clients?.company_name || invoice.clients?.client_name}
               </div>
-              <div className="text-sm text-[#475467]">
+              <div className="text-xs text-slate-600">
                 Attn: {invoice.clients?.client_name}
               </div>
-              <div className="text-xs text-[#475467]">
+              <div className="text-xs text-slate-500">
                 {invoice.clients?.contact_email}
               </div>
             </div>
+
             <div className="sm:text-right">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
-                Billing Period
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Service Period &amp; Terms
               </div>
-              <div className="mt-1.5 tabular-mono text-sm font-medium text-[#101828]">
+              <div className="mt-1.5 tabular-mono text-xs font-semibold text-slate-900">
                 {invoice.period_start || "—"} to {invoice.period_end || "—"}
               </div>
-              <div className="mt-1 text-xs text-[#475467]">
+              <div className="mt-1 text-xs text-slate-600">
+                Terms: Due Upon Receipt
+              </div>
+              <div className="text-xs font-semibold text-slate-700">
                 Currency: {billingCurrency}
               </div>
             </div>
           </div>
 
-          {/* Line Item Table */}
-          <div className="mt-8 overflow-hidden rounded-md border border-[#E4E7EC]">
+          {/* Line Items Table */}
+          <div className="mt-8 overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-[#E4E7EC] bg-[#F8F9FA] text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
-                  <th className="px-4 py-3">Description</th>
-                  <th className="px-4 py-3 text-right">Hours</th>
-                  <th className="px-4 py-3 text-right">Rate</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-3">Service Description</th>
+                  <th className="px-4 py-3 text-right">Logged Time</th>
+                  <th className="px-4 py-3 text-right">Contract Rate</th>
+                  <th className="px-4 py-3 text-right">Line Total</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-[#E4E7EC]">
+                <tr>
                   <td className="px-4 py-4">
-                    <div className="font-medium text-[#101828]">
-                      Remote Professional Services &amp; Verified Shift Deliverables
+                    <div className="font-semibold text-slate-900">
+                      Remote Professional Services &amp; Verified Deliverables
                     </div>
-                    <div className="mt-0.5 text-xs text-[#475467]">
-                      Logged via ShiftPulse Async Proof-of-Work ({invoice.period_start} – {invoice.period_end})
+                    <div className="mt-0.5 text-xs text-slate-500">
+                      Verified via ShiftPulse server timestamps ({invoice.period_start} to{" "}
+                      {invoice.period_end})
                     </div>
                   </td>
-                  <td className="px-4 py-4 text-right tabular-mono font-medium text-[#101828]">
-                    {Number(invoice.total_hours).toFixed(2)}h
+                  <td className="px-4 py-4 text-right tabular-mono font-medium text-slate-800">
+                    {Number(invoice.total_hours).toFixed(2)} hrs
                   </td>
-                  <td className="px-4 py-4 text-right tabular-mono text-[#475467]">
-                    {formatCurrency(hourlyRate, billingCurrency)}/hr
+                  <td className="px-4 py-4 text-right tabular-mono text-slate-600">
+                    {formatCurrency(rate, billingCurrency)}
+                    {formatRateUnit(rateType)}
                   </td>
-                  <td className="px-4 py-4 text-right tabular-mono font-semibold text-[#101828]">
+                  <td className="px-4 py-4 text-right tabular-mono font-bold text-slate-900">
                     {formatCurrency(
                       Number(invoice.total_foreign_amount),
                       billingCurrency
@@ -159,21 +193,42 @@ export function InvoiceGeneratorModal({
             </table>
           </div>
 
-          {/* Totals & Cross-Border FX Reference */}
+          {/* Totals Box */}
           <div className="mt-6 flex flex-col items-end gap-2">
-            <div className="flex w-full max-w-xs items-center justify-between text-sm">
-              <span className="font-medium text-[#475467]">Total Due</span>
-              <span className="tabular-mono text-xl font-bold text-[#101828]">
-                {formatCurrency(
-                  Number(invoice.total_foreign_amount),
-                  billingCurrency
-                )}
-              </span>
+            <div className="w-full max-w-xs space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center justify-between text-xs text-slate-600">
+                <span>Subtotal</span>
+                <span className="tabular-mono font-semibold text-slate-900">
+                  {formatCurrency(
+                    Number(invoice.total_foreign_amount),
+                    billingCurrency
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-slate-600">
+                <span>Tax / Withholding</span>
+                <span className="tabular-mono font-medium text-slate-700">
+                  $0.00 (Export Service)
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-slate-200 pt-2.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                  Total Due ({billingCurrency})
+                </span>
+                <span className="tabular-mono text-xl font-bold text-slate-900">
+                  {formatCurrency(
+                    Number(invoice.total_foreign_amount),
+                    billingCurrency
+                  )}
+                </span>
+              </div>
             </div>
-            <div className="no-print flex w-full max-w-xs items-center justify-between rounded-md border border-[#ABEFC6] bg-[#ECFDF3] px-3 py-2 text-xs text-[#067647]">
+
+            <div className="no-print flex w-full max-w-xs items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-800">
               <span>
                 Est. Local Net (1 {billingCurrency} ={" "}
-                {Number(invoice.fx_rate_to_home).toFixed(2)} {profile.home_currency})
+                {Number(invoice.fx_rate_to_home).toFixed(2)}{" "}
+                {profile.home_currency})
               </span>
               <span className="tabular-mono font-bold">
                 {formatCurrency(
@@ -184,15 +239,24 @@ export function InvoiceGeneratorModal({
             </div>
           </div>
 
-          {/* Wise / SWIFT Payout Details */}
-          <div className="mt-8 rounded-md border border-[#E4E7EC] bg-[#F8F9FA] p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
-              Payment Instructions (Wise / SWIFT / Bank Transfer)
+          {/* Wire / Wise / ACH Payment Instructions */}
+          <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Payment Instructions (ACH / Wire / Wise / SWIFT)
             </div>
-            <pre className="mt-2 whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#101828]">
+            <pre className="mt-2 whitespace-pre-wrap font-mono text-xs leading-relaxed text-slate-800">
               {profile.bank_payout_details?.trim() ||
-                "Add your Wise, Payoneer, or local bank SWIFT details in Settings so they appear automatically on client invoices."}
+                "Add your Wise, ACH routing, Payoneer, or SWIFT bank details in Settings so they print automatically on every client invoice."}
             </pre>
+          </div>
+
+          {/* Verified Footer */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-[11px] text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              Generated by ShiftPulse Verified Billing Ledger
+            </span>
+            <span>Thank you for your business.</span>
           </div>
         </div>
       </div>

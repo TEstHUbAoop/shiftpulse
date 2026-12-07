@@ -9,10 +9,12 @@ import {
   Pencil,
   Plus,
   Send,
+  Trash2,
   X,
 } from "lucide-react";
 import {
   createClientRecord,
+  deleteClientRecord,
   sendClientPeriodDigest,
   updateClientRecord,
 } from "@/actions/clients";
@@ -77,7 +79,27 @@ export function ClientsManagerClient({
   } | null>(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<string | undefined>();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  function handleDeleteClient(clientId: string) {
+    setBanner(null);
+    startTransition(async () => {
+      const res = await deleteClientRecord(clientId);
+      setConfirmDeleteId(null);
+      if (!res.success) {
+        setBanner({
+          type: "error",
+          text: res.error ?? "Failed to remove client.",
+        });
+      } else {
+        setBanner({
+          type: "success",
+          text: "Client contract removed from your workspace.",
+        });
+      }
+    });
+  }
 
   function openNewClientForm() {
     setBanner(null);
@@ -258,14 +280,36 @@ export function ClientsManagerClient({
                         </span>
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openEditClientForm(client)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <Pencil className="h-3 w-3" />
-                      Edit
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditClientForm(client)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Edit
+                      </button>
+                      {confirmDeleteId === client.id ? (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleDeleteClient(client.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                        >
+                          Confirm End
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(client.id)}
+                          className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                          title="Delete / End client contract"
+                          aria-label="Delete client"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">

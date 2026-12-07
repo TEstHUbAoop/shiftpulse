@@ -337,3 +337,32 @@ export async function sendClientPeriodDigest(
 
   return { success: true };
 }
+
+export async function deleteClientRecord(
+  clientId: string
+): Promise<ClientActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const { error } = await supabase
+    .from("clients")
+    .delete()
+    .eq("id", clientId)
+    .eq("user_id", user.id);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/clients");
+  revalidatePath("/dashboard/schedule");
+  revalidatePath("/dashboard/earnings");
+  return { success: true };
+}
