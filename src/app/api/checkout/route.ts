@@ -1,7 +1,26 @@
-import { Checkout } from "@polar-sh/nextjs";
+import { Polar } from "@polar-sh/sdk";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getPolarServer, getProProductId } from "@/lib/polar";
+
+async function createCheckoutSession(
+  accessToken: string,
+  server: "production" | "sandbox",
+  params: {
+    products: string[];
+    successUrl: string;
+    externalCustomerId: string;
+    customerEmail?: string;
+  }
+) {
+  const polar = new Polar({ accessToken, server });
+  return polar.checkouts.create({
+    products: params.products,
+    successUrl: params.successUrl,
+    customerExternalId: params.externalCustomerId,
+    ...(params.customerEmail ? { customerEmail: params.customerEmail } : {}),
+  });
+}
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -15,40 +34,51 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const accessToken = process.env.POLAR_ACCESS_TOKEN;
-  const url = new URL(request.url);
-  if (!url.searchParams.get("products")) {
-    const defaultProduct = getProProductId();
-    if (defaultProduct) {
-      url.searchParams.set("products", defaultProduct);
-    }
-  }
+  const accessToken = process.env.POLAR_ACCESS_TOKEN?.trim();
+  const productParam =
+    request.nextUrl.searchParams.get("products") || getProProductId();
 
-  if (!accessToken || !url.searchParams.get("products")) {
+  if (!accessToken || !productParam) {
     return NextResponse.redirect(
       new URL("/dashboard/settings?checkout=not_configured", request.url)
     );
   }
 
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
-  ).replace(/\/$/, "");
+  // Always prefer live request origin (https://...) so Polar Production never rejects localhost
+  const origin = request.nextUrl.origin.replace(/\/$/, "");
+  const payload = {
+    products: [productParam],
+    successUrl: `${origin}/dashboard?upgraded=true`,
+    externalCustomerId: user.id,
+    customerEmail: user.email ?? undefined,
+  };
 
-  url.searchParams.set("customerExternalId", user.id);
-  if (user.email) {
-    url.searchParams.set("customerEmail", user.email);
+  const preferredServer = getPolarServer();
+  const fallbackServer: "production" | "sandbox" =
+    preferredServer === "production" ? "sandbox" : "production";
+
+  try {
+    const session = await createCheckoutSession(
+      accessToken,
+      preferredServer,
+      payload
+    );
+    return NextResponse.redirect(session.url);
+  } catch {
+    // Auto-retry against the alternate Polar environment in case POLAR_SERVER env var is mismatched
+    try {
+      const session = await createCheckoutSession(
+        accessToken,
+        fallbackServer,
+        payload
+      );
+      return NextResponse.redirect(session.url);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message.slice(0, 140) : "Checkout failed";
+      const errUrl = new URL("/dashboard/settings", request.url);
+      errUrl.searchParams.set("checkout_error", msg);
+      return NextResponse.redirect(errUrl);
+    }
   }
-
-  const enrichedRequest = new NextRequest(url.toString(), {
-    headers: request.headers,
-  });
-
-  const handler = Checkout({
-    accessToken,
-    successUrl: `${appUrl}/dashboard?upgraded=true`,
-    returnUrl: `${appUrl}/dashboard/settings`,
-    server: getPolarServer(),
-  });
-
-  return handler(enrichedRequest);
 }

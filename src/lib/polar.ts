@@ -1,7 +1,7 @@
 import { Polar } from "@polar-sh/sdk";
 
 export function getPolarServer(): "sandbox" | "production" {
-  return process.env.POLAR_SERVER === "production" ? "production" : "sandbox";
+  return process.env.POLAR_SERVER === "sandbox" ? "sandbox" : "production";
 }
 
 export function getPolarClient() {
