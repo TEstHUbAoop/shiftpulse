@@ -10,14 +10,10 @@ import {
   Sparkles,
   Unlink,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { disconnectGoogleDrive, updateProfileSettings } from "@/actions/profile";
 import { COMMON_TIMEZONES } from "@/lib/timezones";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import type { Profile } from "@/types/database";
-
-const GOOGLE_AUTH_ENABLED =
-  process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true";
 
 interface SettingsClientProps {
   profile: Profile;
@@ -125,36 +121,9 @@ export function SettingsClient({
     });
   }
 
-  async function handleConnectGoogleDrive() {
+  function handleConnectGoogleDrive() {
     setBanner(null);
-    if (!GOOGLE_AUTH_ENABLED) {
-      setBanner({
-        type: "error",
-        text: "Google OAuth is not enabled on this workspace yet. Automated Resend email standups work immediately without Google Drive.",
-      });
-      return;
-    }
-
-    const supabase = createClient();
-    const origin = window.location.origin;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        scopes: "https://www.googleapis.com/auth/drive.file",
-        queryParams: {
-          access_type: "offline",
-          prompt: "consent",
-        },
-        redirectTo: `${origin}/auth/callback?next=/dashboard/settings&drive=1`,
-      },
-    });
-
-    if (error) {
-      setBanner({
-        type: "error",
-        text: error.message,
-      });
-    }
+    window.location.href = "/api/google/connect";
   }
 
   function handleDisconnectDrive() {
@@ -468,12 +437,10 @@ export function SettingsClient({
                   <button
                     type="button"
                     onClick={handleConnectGoogleDrive}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    {GOOGLE_AUTH_ENABLED
-                      ? "Connect Google Drive"
-                      : "Google Drive (Setup Pending)"}
+                    Connect Google Drive
                   </button>
                 )}
               </div>
@@ -506,13 +473,22 @@ export function SettingsClient({
 
               <div className="mt-4">
                 {isPro ? (
-                  <a
-                    href="/api/portal"
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                  >
-                    Open Polar Customer Portal
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  profile.subscription_status === "super_admin" ||
+                  !profile.polar_customer_id ? (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-center text-xs font-semibold text-emerald-800">
+                      {profile.subscription_status === "super_admin"
+                        ? "Super Admin · Permanent Pro Access"
+                        : "Pro Workspace Active"}
+                    </div>
+                  ) : (
+                    <a
+                      href="/api/portal"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      Open Polar Customer Portal
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )
                 ) : (
                   <button
                     type="button"
