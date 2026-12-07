@@ -11,11 +11,12 @@ const clientInputSchema = z.object({
   contact_email: z.string().trim().email("Enter a valid boss/client email."),
   client_timezone: z.string().trim().min(2, "Select a client timezone."),
   billing_currency: z.enum(["USD", "AUD", "GBP", "EUR"]),
+  rate_type: z.enum(["hourly", "daily", "biweekly", "monthly"]).default("hourly"),
   hourly_rate: z.coerce
     .number()
-    .min(0, "Hourly rate cannot be negative.")
-    .max(10000, "Hourly rate is out of range."),
-  auto_email_standup: z.boolean().default(true),
+    .min(0, "Rate cannot be negative.")
+    .max(1000000, "Rate is out of range."),
+  auto_email_standup: z.boolean().default(false),
   auto_drive_share: z.boolean().default(false),
   is_active: z.boolean().optional().default(true),
 });
@@ -50,7 +51,6 @@ export async function createClientRecord(
     return { success: false, error: "Authentication required." };
   }
 
-  // Ensure profile exists for users created before trigger
   const { data: profile } = await supabase
     .from("profiles")
     .select("plan_tier")
@@ -60,14 +60,14 @@ export async function createClientRecord(
   if (!profile) {
     await supabase.from("profiles").insert({
       id: user.id,
-      full_name: user.user_metadata?.full_name || user.email?.split("@")[0] || null,
+      full_name:
+        user.user_metadata?.full_name || user.email?.split("@")[0] || null,
     });
   }
 
   const isPro = profile?.plan_tier === "pro";
 
   if (!isPro) {
-    // Enforce strict Free tier limit: 1 total client (prevents cycling clients)
     const { count } = await supabase
       .from("clients")
       .select("id", { count: "exact", head: true })
@@ -77,7 +77,16 @@ export async function createClientRecord(
       return {
         success: false,
         requiresUpgrade: true,
-        error: `Free plan is limited to ${FREE_LIMITS.maxClients} client. Upgrade to ShiftPulse Pro for unlimited international clients.`,
+        error: `Starter plan is limited to ${FREE_LIMITS.maxClients} client. Upgrade to ShiftPulse Pro for unlimited international clients.`,
+      };
+    }
+
+    if (parsed.data.auto_email_standup) {
+      return {
+        success: false,
+        requiresUpgrade: true,
+        error:
+          "Automated Boss Standup Emails on shift end is a ShiftPulse Pro feature. Free users can copy the public /standup link manually.",
       };
     }
 
@@ -97,8 +106,9 @@ export async function createClientRecord(
     contact_email: parsed.data.contact_email,
     client_timezone: parsed.data.client_timezone,
     billing_currency: parsed.data.billing_currency,
+    rate_type: parsed.data.rate_type,
     hourly_rate: parsed.data.hourly_rate,
-    auto_email_standup: parsed.data.auto_email_standup,
+    auto_email_standup: isPro ? parsed.data.auto_email_standup : false,
     auto_drive_share: isPro ? parsed.data.auto_drive_share : false,
     is_active: true,
   });
@@ -141,6 +151,15 @@ export async function updateClientRecord(
 
   const isPro = profile?.plan_tier === "pro";
 
+  if (!isPro && parsed.data.auto_email_standup) {
+    return {
+      success: false,
+      requiresUpgrade: true,
+      error:
+        "Automated Boss Standup Emails requires ShiftPulse Pro.",
+    };
+  }
+
   if (!isPro && parsed.data.auto_drive_share) {
     return {
       success: false,
@@ -157,8 +176,9 @@ export async function updateClientRecord(
       contact_email: parsed.data.contact_email,
       client_timezone: parsed.data.client_timezone,
       billing_currency: parsed.data.billing_currency,
+      rate_type: parsed.data.rate_type,
       hourly_rate: parsed.data.hourly_rate,
-      auto_email_standup: parsed.data.auto_email_standup,
+      auto_email_standup: isPro ? parsed.data.auto_email_standup : false,
       auto_drive_share: isPro ? parsed.data.auto_drive_share : false,
       is_active: parsed.data.is_active,
     })

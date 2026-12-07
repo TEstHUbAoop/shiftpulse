@@ -5,8 +5,9 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { sendStandupEmail } from "@/lib/email";
 import { createAndShareStandupDoc } from "@/lib/google-drive";
+import { calculateShiftBillable } from "@/lib/fx";
 import { FREE_LIMITS, getStartOfCurrentMonthISO } from "@/lib/plans";
-import type { CompletedTask, EmailDeliveryStatus } from "@/types/database";
+import type { CompletedTask, EmailDeliveryStatus, RateType } from "@/types/database";
 
 const startShiftSchema = z.object({
   clientId: z.string().uuid("Select a valid client."),
@@ -179,6 +180,7 @@ export async function endShiftAndDispatchStandup(
         client_timezone,
         billing_currency,
         hourly_rate,
+        rate_type,
         auto_email_standup,
         auto_drive_share
       )
@@ -259,29 +261,16 @@ export async function endShiftAndDispatchStandup(
     }
   }
 
-  // 2. Automated Boss Email via Resend (Free: 5/month cap to prevent quota abuse; Pro: unlimited)
+  // 2. Automated Boss Email via Resend (Pro-only feature)
   let emailDeliveryStatus: EmailDeliveryStatus = "skipped";
   let emailError: string | undefined;
 
   if (client.auto_email_standup) {
-    let canSendEmail = true;
     if (!isPro) {
-      const monthStart = getStartOfCurrentMonthISO();
-      const { count: sentCount } = await supabase
-        .from("shifts")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .eq("email_delivery_status", "sent")
-        .gte("ended_at", monthStart);
-
-      if ((sentCount ?? 0) >= FREE_LIMITS.maxStandupEmailsPerMonth) {
-        canSendEmail = false;
-        emailDeliveryStatus = "skipped";
-        emailError = `Monthly Free limit of ${FREE_LIMITS.maxStandupEmailsPerMonth} auto-emails reached. Copy the public link below or upgrade to Pro for unlimited emails.`;
-      }
-    }
-
-    if (canSendEmail) {
+      emailDeliveryStatus = "skipped";
+      emailError =
+        "Automated boss email dispatch is a ShiftPulse Pro feature. Copy your verified public link below or upgrade to Pro.";
+    } else {
       const emailRes = await sendStandupEmail({
         to: client.contact_email,
         workerName,
@@ -326,7 +315,11 @@ export async function endShiftAndDispatchStandup(
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/earnings");
 
-  const billableAmount = (durationMinutes / 60) * Number(client.hourly_rate);
+  const billableAmount = calculateShiftBillable(
+    durationMinutes,
+    Number(client.hourly_rate),
+    (client.rate_type as RateType) || "hourly"
+  );
 
   return {
     success: true,
@@ -374,21 +367,12 @@ export async function resendStandup(
     .single();
 
   if (profile?.plan_tier !== "pro") {
-    const monthStart = getStartOfCurrentMonthISO();
-    const { count: sentCount } = await supabase
-      .from("shifts")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .eq("email_delivery_status", "sent")
-      .gte("ended_at", monthStart);
-
-    if ((sentCount ?? 0) >= FREE_LIMITS.maxStandupEmailsPerMonth) {
-      return {
-        success: false,
-        requiresUpgrade: true,
-        error: `Free plan includes ${FREE_LIMITS.maxStandupEmailsPerMonth} standup emails per month. Upgrade to Pro for unlimited email dispatches.`,
-      };
-    }
+    return {
+      success: false,
+      requiresUpgrade: true,
+      error:
+        "Automated boss standup emails are a ShiftPulse Pro feature. Upgrade to Pro to email standups directly to your client.",
+    };
   }
 
   const { data: shift } = await supabase

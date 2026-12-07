@@ -54,6 +54,7 @@ export default async function DashboardPage({
         client_timezone,
         billing_currency,
         hourly_rate,
+        rate_type,
         auto_email_standup,
         auto_drive_share
       )
@@ -87,6 +88,7 @@ export default async function DashboardPage({
         client_timezone,
         billing_currency,
         hourly_rate,
+        rate_type,
         auto_email_standup,
         auto_drive_share
       )
@@ -227,10 +229,11 @@ export default async function DashboardPage({
             Standups emailed
           </div>
           <div className="mt-1 tabular-mono text-xl font-semibold text-emerald-400">
-            {dispatchedCount}
-            {!isPro && (
-              <span className="ml-1 text-xs font-normal text-slate-500">
-                / {FREE_LIMITS.maxStandupEmailsPerMonth}
+            {isPro ? (
+              dispatchedCount
+            ) : (
+              <span className="text-xs font-semibold text-amber-300">
+                Pro feature
               </span>
             )}
           </div>

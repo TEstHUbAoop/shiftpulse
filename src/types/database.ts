@@ -1,4 +1,5 @@
 export type BillingCurrency = "USD" | "AUD" | "GBP" | "EUR";
+export type RateType = "hourly" | "daily" | "biweekly" | "monthly";
 export type PlanTier = "free" | "pro";
 export type EmailDeliveryStatus = "pending" | "sent" | "skipped" | "failed";
 export type InvoiceStatus = "draft" | "sent" | "paid";
@@ -33,6 +34,7 @@ export interface Client {
   client_timezone: string;
   billing_currency: BillingCurrency;
   hourly_rate: number;
+  rate_type: RateType;
   auto_email_standup: boolean;
   auto_drive_share: boolean;
   is_active: boolean;
@@ -65,6 +67,7 @@ export interface ShiftWithClient extends Shift {
     | "client_timezone"
     | "billing_currency"
     | "hourly_rate"
+    | "rate_type"
     | "auto_email_standup"
     | "auto_drive_share"
   > | null;
@@ -88,7 +91,13 @@ export interface Invoice {
 export interface InvoiceWithClient extends Invoice {
   clients: Pick<
     Client,
-    "id" | "client_name" | "company_name" | "contact_email" | "billing_currency" | "hourly_rate"
+    | "id"
+    | "client_name"
+    | "company_name"
+    | "contact_email"
+    | "billing_currency"
+    | "hourly_rate"
+    | "rate_type"
   > | null;
 }
 
@@ -107,6 +116,7 @@ export interface PublicStandupReport {
   client_timezone: string;
   billing_currency: BillingCurrency;
   hourly_rate: number;
+  rate_type: RateType;
   worker_name: string;
   worker_timezone: string;
 }

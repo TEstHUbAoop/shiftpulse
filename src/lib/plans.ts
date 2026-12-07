@@ -1,7 +1,7 @@
 export const FREE_LIMITS = {
   maxClients: 1,
   maxShiftsPerMonth: 10,
-  maxStandupEmailsPerMonth: 5,
+  maxStandupEmailsPerMonth: 0, // Auto-Email Standup is Pro-only
   maxInvoicesPerMonth: 2,
   historyDays: 14,
 } as const;

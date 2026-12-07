@@ -12,10 +12,10 @@ import {
 } from "lucide-react";
 import { createClientRecord, updateClientRecord } from "@/actions/clients";
 import { COMMON_TIMEZONES, getCityLabel } from "@/lib/timezones";
-import { formatCurrency } from "@/lib/fx";
+import { formatCurrency, formatRateUnit } from "@/lib/fx";
 import { FREE_LIMITS } from "@/lib/plans";
 import { UpgradeModal } from "@/components/UpgradeModal";
-import type { BillingCurrency, Client } from "@/types/database";
+import type { BillingCurrency, Client, RateType } from "@/types/database";
 
 interface ClientsManagerClientProps {
   clients: Client[];
@@ -31,6 +31,7 @@ interface FormState {
   contact_email: string;
   client_timezone: string;
   billing_currency: BillingCurrency;
+  rate_type: RateType;
   hourly_rate: string;
   auto_email_standup: boolean;
   auto_drive_share: boolean;
@@ -43,8 +44,9 @@ const EMPTY_FORM: FormState = {
   contact_email: "",
   client_timezone: "America/New_York",
   billing_currency: "USD",
+  rate_type: "hourly",
   hourly_rate: "15.00",
-  auto_email_standup: true,
+  auto_email_standup: false,
   auto_drive_share: false,
   is_active: true,
 };
@@ -87,12 +89,24 @@ export function ClientsManagerClient({
       contact_email: client.contact_email,
       client_timezone: client.client_timezone,
       billing_currency: client.billing_currency,
+      rate_type: client.rate_type || "hourly",
       hourly_rate: String(client.hourly_rate),
       auto_email_standup: client.auto_email_standup,
       auto_drive_share: client.auto_drive_share,
       is_active: client.is_active,
     });
     setFormOpen(true);
+  }
+
+  function handleToggleAutoEmail(checked: boolean) {
+    if (checked && !isPro) {
+      setUpgradeReason(
+        "Automated Boss Standup Emails on shift end is a ShiftPulse Pro feature. Free accounts generate a public /standup link you can copy manually."
+      );
+      setUpgradeOpen(true);
+      return;
+    }
+    setForm((prev) => ({ ...prev, auto_email_standup: checked }));
   }
 
   function handleToggleDriveShare(checked: boolean) {
@@ -117,6 +131,7 @@ export function ClientsManagerClient({
         contact_email: form.contact_email,
         client_timezone: form.client_timezone,
         billing_currency: form.billing_currency,
+        rate_type: form.rate_type,
         hourly_rate: Number(form.hourly_rate),
         auto_email_standup: form.auto_email_standup,
         auto_drive_share: form.auto_drive_share,
@@ -242,14 +257,14 @@ export function ClientsManagerClient({
                   <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-white/[0.08] bg-[#0D1119] p-3 text-xs">
                     <div>
                       <div className="text-[11px] uppercase tracking-wider text-slate-500">
-                        Hourly Rate
+                        Billing Rate
                       </div>
                       <div className="mt-0.5 tabular-mono text-sm font-bold text-emerald-400">
                         {formatCurrency(
                           Number(client.hourly_rate),
                           client.billing_currency
                         )}
-                        /hr
+                        {formatRateUnit(client.rate_type || "hourly")}
                       </div>
                     </div>
                     <div>
@@ -363,7 +378,7 @@ export function ClientsManagerClient({
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-slate-300">
                     Currency
@@ -387,7 +402,30 @@ export function ClientsManagerClient({
 
                 <div>
                   <label className="block text-xs font-medium text-slate-300">
-                    Hourly Rate *
+                    Rate Type *
+                  </label>
+                  <select
+                    value={form.rate_type}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        rate_type: e.target.value as RateType,
+                      })
+                    }
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
+                  >
+                    <option value="hourly">Hourly (/hr)</option>
+                    <option value="daily">Daily (/day)</option>
+                    <option value="biweekly">15-Day / Bi-weekly (/15d)</option>
+                    <option value="monthly">Monthly (/mo)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300">
+                    Rate Amount ({formatRateUnit(form.rate_type)}) *
                   </label>
                   <input
                     type="number"
@@ -427,14 +465,18 @@ export function ClientsManagerClient({
                   <input
                     type="checkbox"
                     checked={form.auto_email_standup}
-                    onChange={(e) =>
-                      setForm({ ...form, auto_email_standup: e.target.checked })
-                    }
+                    onChange={(e) => handleToggleAutoEmail(e.target.checked)}
                     className="mt-0.5 h-4 w-4 accent-emerald-500"
                   />
-                  <div>
-                    <div className="text-xs font-semibold text-white">
-                      Auto-Email Standup on Shift End
+                  <div className="flex-1">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                      <span>Auto-Email Standup on Shift End</span>
+                      {!isPro && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                          <Lock className="h-2.5 w-2.5" />
+                          PRO
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-slate-400">
                       Automatically dispatches deliverables &amp; public

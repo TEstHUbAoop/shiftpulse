@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getFxRate } from "@/lib/fx";
+import { calculateShiftBillable, getFxRate } from "@/lib/fx";
 import { FREE_LIMITS, getStartOfCurrentMonthISO } from "@/lib/plans";
-import type { BillingCurrency, InvoiceWithClient } from "@/types/database";
+import type { BillingCurrency, InvoiceWithClient, RateType } from "@/types/database";
 
 const generateInvoiceSchema = z.object({
   clientId: z.string().uuid(),
@@ -69,7 +69,9 @@ export async function generateInvoiceFromShifts(
 
   const { data: client } = await supabase
     .from("clients")
-    .select("id, client_name, company_name, contact_email, billing_currency, hourly_rate")
+    .select(
+      "id, client_name, company_name, contact_email, billing_currency, hourly_rate, rate_type"
+    )
     .eq("id", parsed.data.clientId)
     .eq("user_id", user.id)
     .single();
@@ -101,8 +103,20 @@ export async function generateInvoiceFromShifts(
     0
   );
   const totalHours = Number((totalMinutes / 60).toFixed(2));
+  const rateType = (client.rate_type as RateType) || "hourly";
   const totalForeignAmount = Number(
-    (totalHours * Number(client.hourly_rate)).toFixed(2)
+    shifts
+      .reduce(
+        (sum, s) =>
+          sum +
+          calculateShiftBillable(
+            s.duration_minutes || 0,
+            Number(client.hourly_rate),
+            rateType
+          ),
+        0
+      )
+      .toFixed(2)
   );
 
   const fx = await getFxRate(

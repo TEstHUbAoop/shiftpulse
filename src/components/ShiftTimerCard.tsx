@@ -20,7 +20,13 @@ import {
   startShift,
   type EndShiftDispatchResult,
 } from "@/actions/shifts";
-import { formatCurrency, formatDurationMinutes, formatElapsedClock } from "@/lib/fx";
+import {
+  calculateShiftBillable,
+  formatCurrency,
+  formatDurationMinutes,
+  formatElapsedClock,
+  formatRateUnit,
+} from "@/lib/fx";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import type { Client, CompletedTask, ShiftWithClient } from "@/types/database";
 
@@ -90,7 +96,11 @@ export function ShiftTimerCard({
 
   const liveBillable = useMemo(() => {
     if (!selectedClient || !activeShift) return 0;
-    return (elapsedSeconds / 3600) * Number(selectedClient.hourly_rate);
+    return calculateShiftBillable(
+      elapsedSeconds / 60,
+      Number(selectedClient.hourly_rate),
+      selectedClient.rate_type || "hourly"
+    );
   }, [selectedClient, activeShift, elapsedSeconds]);
 
   function handleAddTask(e: React.FormEvent) {
@@ -292,7 +302,7 @@ export function ShiftTimerCard({
                           ? `${c.company_name} · ${c.client_name}`
                           : c.client_name}{" "}
                         ({formatCurrency(Number(c.hourly_rate), c.billing_currency)}
-                        /hr)
+                        {formatRateUnit(c.rate_type || "hourly")})
                       </option>
                     ))
                   )}

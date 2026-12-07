@@ -37,6 +37,7 @@ export default async function EarningsPage() {
             client_timezone,
             billing_currency,
             hourly_rate,
+            rate_type,
             auto_email_standup,
             auto_drive_share
           )
@@ -57,7 +58,8 @@ export default async function EarningsPage() {
             company_name,
             contact_email,
             billing_currency,
-            hourly_rate
+            hourly_rate,
+            rate_type
           )
         `
         )

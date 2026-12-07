@@ -1,4 +1,4 @@
-import type { BillingCurrency } from "@/types/database";
+import type { BillingCurrency, RateType } from "@/types/database";
 
 const FALLBACK_RATES_TO_PHP: Record<BillingCurrency, number> = {
   USD: 58.4,
@@ -112,4 +112,42 @@ export function formatElapsedClock(totalSeconds: number): string {
   const mins = Math.floor((safe % 3600) / 60);
   const secs = safe % 60;
   return [hrs, mins, secs].map((v) => String(v).padStart(2, "0")).join(":");
+}
+
+export function formatRateUnit(rateType: RateType = "hourly"): string {
+  switch (rateType) {
+    case "daily":
+      return "/day";
+    case "biweekly":
+      return "/15d";
+    case "monthly":
+      return "/mo";
+    default:
+      return "/hr";
+  }
+}
+
+/**
+ * Computes billable amount for a shift given the client's billing rate type.
+ * - hourly: (minutes / 60) * rate
+ * - daily: flat rate per shift (assuming 1 shift = 1 workday)
+ * - biweekly: prorated across 10 standard workdays (80h) per 15-day cutoff
+ * - monthly: prorated across 20 standard workdays (160h) per month
+ */
+export function calculateShiftBillable(
+  durationMinutes: number,
+  rate: number,
+  rateType: RateType = "hourly"
+): number {
+  const hours = Math.max(0, durationMinutes) / 60;
+  switch (rateType) {
+    case "daily":
+      return Number(rate.toFixed(2));
+    case "biweekly":
+      return Number(((hours / 80) * rate).toFixed(2));
+    case "monthly":
+      return Number(((hours / 160) * rate).toFixed(2));
+    default:
+      return Number((hours * rate).toFixed(2));
+  }
 }

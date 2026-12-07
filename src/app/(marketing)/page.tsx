@@ -111,7 +111,7 @@ const FAQS = [
   },
   {
     q: "What is included in Starter (Free) vs Pro?",
-    a: "Starter ($0) includes 1 client, 10 shifts/month, 5 auto-standup emails/month, 2 invoices/month, and 14-day history. Pro ($9/mo or $79/yr) unlocks unlimited clients, unlimited shifts and emails, Google Drive auto-share, unlimited history, and BIR CSV exports.",
+    a: "Starter ($0) includes 1 client (hourly, daily, 15-day, or monthly rate), 10 shifts/month, manual copyable /standup links, 2 invoices/month, and 14-day history. Pro ($9/mo or $79/yr) unlocks unlimited clients, automated boss standup emails on clock-out, Google Drive auto-share, unlimited shifts & archive, and 1-click BIR CSV exports.",
   },
 ];
 
@@ -388,11 +388,11 @@ export default function MarketingLandingPage() {
 
                 <ul className="mt-6 space-y-3 text-sm text-slate-300">
                   {[
-                    "1 international client (single-client workspace)",
-                    "Up to 10 tracked shifts & 5 auto-standup emails / month",
-                    "Up to 2 client invoices / month",
-                    "Public no-login /standup/[token] links (14-day history)",
+                    "1 client (Hourly, Daily, 15-Day, or Monthly rate)",
+                    "Up to 10 tracked shifts & 2 invoices / month",
+                    "Public /standup/[token] link (manual copy · 14-day history)",
                     "24-hour multi-timezone overlap matrix",
+                    "Zero spyware & server-side shift persistence",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
