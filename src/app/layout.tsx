@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const siteUrl = (
-  process.env.NEXT_PUBLIC_APP_URL || "https://shiftpulse.vercel.app"
+  process.env.NEXT_PUBLIC_APP_URL || "https://shiftpulse-drab.vercel.app"
 ).replace(/\/$/, "");
 
 export const metadata: Metadata = {

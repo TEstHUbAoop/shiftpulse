@@ -43,9 +43,13 @@ export default async function PublicStandupPage({
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_public_standup", {
-    p_token: token,
-  });
+  const [{ data, error }, { data: authData }] = await Promise.all([
+    supabase.rpc("get_public_standup", {
+      p_token: token,
+    }),
+    supabase.auth.getUser(),
+  ]);
+  const isLoggedIn = Boolean(authData?.user);
 
   const report: PublicStandupReport | null =
     !error && Array.isArray(data) && data.length > 0
@@ -98,12 +102,22 @@ export default async function PublicStandupPage({
     <div className="min-h-screen bg-[#F3F5F8] px-4 py-12 text-slate-900 sm:px-6">
       <div className="mx-auto max-w-2xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandMark size="sm" />
-            <span className="font-heading text-base font-bold text-slate-900">
-              ShiftPulse
-            </span>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href={isLoggedIn ? "/dashboard" : "/"} className="flex items-center gap-2.5">
+              <BrandMark size="sm" />
+              <span className="font-heading text-base font-bold text-slate-900">
+                ShiftPulse
+              </span>
+            </Link>
+            {isLoggedIn && (
+              <Link
+                href="/dashboard"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                ← Back to Dashboard
+              </Link>
+            )}
+          </div>
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />

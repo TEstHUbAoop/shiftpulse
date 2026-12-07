@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { LandingInteractiveDemo } from "@/components/LandingInteractiveDemo";
+import { createClient } from "@/lib/supabase/server";
 
 const COMPARISON_ROWS = [
   {
@@ -125,10 +126,21 @@ const FAQS = [
   },
 ];
 
-export default function MarketingLandingPage() {
+export default async function MarketingLandingPage() {
   const siteUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "https://shiftpulse.vercel.app"
+    process.env.NEXT_PUBLIC_APP_URL || "https://shiftpulse-drab.vercel.app"
   ).replace(/\/$/, "");
+
+  let isLoggedIn = false;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    isLoggedIn = Boolean(user);
+  } catch {
+    isLoggedIn = false;
+  }
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -194,19 +206,31 @@ export default function MarketingLandingPage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <Link
-              href="/login"
-              className="rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/login?mode=signup"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-[13.5px] font-semibold text-slate-950 transition hover:bg-emerald-400"
-            >
-              Get started
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            {isLoggedIn ? (
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-[13.5px] font-semibold text-slate-950 transition hover:bg-emerald-400"
+              >
+                Go to Dashboard
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/login?mode=signup"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-[13.5px] font-semibold text-slate-950 transition hover:bg-emerald-400"
+                >
+                  Get started
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
