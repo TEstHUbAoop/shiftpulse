@@ -57,7 +57,6 @@ export function EarningsLedgerClient({
 
   const isPro = profile.plan_tier === "pro";
 
-  // Group unbilled shifts by client
   const groupedUnbilled = useMemo(() => {
     const map = new Map<
       string,
@@ -199,9 +198,7 @@ export function EarningsLedgerClient({
 
     const csvContent = [headers, ...rows]
       .map((line) =>
-        line
-          .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
-          .join(",")
+        line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
       )
       .join("\n");
 
@@ -222,45 +219,44 @@ export function EarningsLedgerClient({
   return (
     <>
       <div className="space-y-6">
-        {/* Live FX Ticker & Summary Metrics */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-lg border border-[#E4E7EC] bg-white p-5">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#475467]">
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Total Invoiced ({profile.home_currency})
             </div>
-            <div className="mt-2 tabular-mono text-2xl font-bold text-[#101828]">
+            <div className="mt-2 tabular-mono text-2xl font-bold text-white">
               {formatCurrency(totalHomeNetAll, profile.home_currency)}
             </div>
-            <div className="mt-1 text-xs text-[#475467]">
+            <div className="mt-1 text-xs text-slate-400">
               Across {invoices.length} cross-border invoice
               {invoices.length === 1 ? "" : "s"}
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#E4E7EC] bg-white p-5">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#067647]">
+          <div className="surface-card rounded-xl p-5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
               Settled / Paid ({profile.home_currency})
             </div>
-            <div className="mt-2 tabular-mono text-2xl font-bold text-[#067647]">
+            <div className="mt-2 tabular-mono text-2xl font-bold text-emerald-400">
               {formatCurrency(totalHomeNetPaid, profile.home_currency)}
             </div>
-            <div className="mt-1 text-xs text-[#475467]">
+            <div className="mt-1 text-xs text-slate-400">
               Ready for Quarterly BIR 1701Q / Tax Ledger
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#E4E7EC] bg-white p-5">
-            <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#475467]">
+          <div className="surface-card rounded-xl p-5">
+            <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
               <span>Live FX → {profile.home_currency}</span>
-              <span className="text-[10px] font-medium text-[#067647]">
+              <span className="text-[10px] font-medium text-emerald-400">
                 Frankfurter API
               </span>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 tabular-mono text-xs">
               {(["USD", "AUD", "GBP", "EUR"] as BillingCurrency[]).map((cur) => (
                 <div key={cur} className="flex items-center justify-between">
-                  <span className="font-semibold text-[#475467]">{cur}</span>
-                  <span className="font-bold text-[#101828]">
+                  <span className="font-semibold text-slate-400">{cur}</span>
+                  <span className="font-bold text-white">
                     {fxRates[cur].rate.toFixed(2)}
                   </span>
                 </div>
@@ -271,35 +267,35 @@ export function EarningsLedgerClient({
 
         {banner && (
           <div
-            className={`rounded-md border px-4 py-2.5 text-sm font-medium ${
+            className={`rounded-lg border px-4 py-2.5 text-sm font-medium ${
               banner.type === "success"
-                ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
-                : "border-red-200 bg-red-50 text-red-700"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-red-500/30 bg-red-500/10 text-red-300"
             }`}
           >
             {banner.text}
           </div>
         )}
 
-        {/* Unbilled Shifts Grouped by Client */}
-        <section className="rounded-lg border border-[#E4E7EC] bg-white">
-          <div className="border-b border-[#E4E7EC] px-6 py-4">
-            <h2 className="text-base font-bold text-[#101828]">
+        {/* Unbilled Shifts */}
+        <section className="surface-card overflow-hidden rounded-xl">
+          <div className="border-b border-white/[0.08] px-6 py-4">
+            <h2 className="text-sm font-bold text-white">
               Unbilled Completed Shifts
             </h2>
-            <p className="text-xs text-[#475467]">
+            <p className="text-xs text-slate-400">
               Convert verified shift logs into printable client invoices with
               locked-in cross-border FX conversion.
             </p>
           </div>
 
           {groupedUnbilled.length === 0 ? (
-            <div className="px-6 py-8 text-center text-sm text-[#475467]">
+            <div className="px-6 py-8 text-center text-sm text-slate-400">
               All completed shifts have been invoiced. Complete a shift from the
-              Command Center to see billable hours here.
+              Overview to see billable hours here.
             </div>
           ) : (
-            <div className="divide-y divide-[#E4E7EC]">
+            <div className="divide-y divide-white/[0.06]">
               {groupedUnbilled.map((group) => {
                 const hours = group.totalMinutes / 60;
                 const foreignAmount = hours * group.hourlyRate;
@@ -312,13 +308,13 @@ export function EarningsLedgerClient({
                     className="flex flex-wrap items-center justify-between gap-4 px-6 py-4"
                   >
                     <div>
-                      <div className="font-semibold text-[#101828]">
+                      <div className="font-semibold text-white">
                         {group.companyName || group.clientName}
                       </div>
-                      <div className="mt-0.5 text-xs text-[#475467]">
+                      <div className="mt-0.5 text-xs text-slate-400">
                         {group.shifts.length} unbilled shift
                         {group.shifts.length === 1 ? "" : "s"} ·{" "}
-                        <span className="tabular-mono font-semibold text-[#101828]">
+                        <span className="tabular-mono font-semibold text-slate-200">
                           {formatDurationMinutes(group.totalMinutes)}
                         </span>{" "}
                         @ {formatCurrency(group.hourlyRate, group.currency)}/hr
@@ -327,10 +323,10 @@ export function EarningsLedgerClient({
 
                     <div className="flex flex-wrap items-center gap-5">
                       <div className="text-right">
-                        <div className="tabular-mono text-base font-bold text-[#101828]">
+                        <div className="tabular-mono text-base font-bold text-white">
                           {formatCurrency(foreignAmount, group.currency)}
                         </div>
-                        <div className="tabular-mono text-xs font-semibold text-[#067647]">
+                        <div className="tabular-mono text-xs font-semibold text-emerald-400">
                           ≈ {formatCurrency(estimatedHome, profile.home_currency)}{" "}
                           (1 {group.currency} = {rate.toFixed(2)})
                         </div>
@@ -345,7 +341,7 @@ export function EarningsLedgerClient({
                             group.shifts.map((s) => s.id)
                           )
                         }
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#101828] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1D2939] disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
                       >
                         <Receipt className="h-3.5 w-3.5" />
                         {isPending ? "Generating..." : "Generate Client Invoice"}
@@ -359,13 +355,13 @@ export function EarningsLedgerClient({
         </section>
 
         {/* Quarterly Income & Tax Ledger */}
-        <section className="rounded-lg border border-[#E4E7EC] bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E7EC] px-6 py-4">
+        <section className="surface-card overflow-hidden rounded-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-4">
             <div>
-              <h2 className="text-base font-bold text-[#101828]">
+              <h2 className="text-sm font-bold text-white">
                 Quarterly Income &amp; BIR Tax Ledger
               </h2>
-              <p className="text-xs text-[#475467]">
+              <p className="text-xs text-slate-400">
                 Audit-ready record of foreign gross billings, applied FX rates,
                 and converted local income.
               </p>
@@ -374,17 +370,17 @@ export function EarningsLedgerClient({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#101828] transition hover:bg-[#F8F9FA]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/[0.1]"
             >
               {isPro ? (
-                <Download className="h-3.5 w-3.5 text-[#067647]" />
+                <Download className="h-3.5 w-3.5 text-emerald-400" />
               ) : (
-                <Lock className="h-3.5 w-3.5 text-[#B54708]" />
+                <Lock className="h-3.5 w-3.5 text-amber-400" />
               )}
               <FileSpreadsheet className="h-3.5 w-3.5" />
               Export CSV for BIR / Tax Filing
               {!isPro && (
-                <span className="ml-1 rounded bg-[#FFFAEB] px-1.5 py-0.5 text-[10px] font-bold text-[#B54708]">
+                <span className="ml-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
                   PRO
                 </span>
               )}
@@ -392,18 +388,18 @@ export function EarningsLedgerClient({
           </div>
 
           {invoices.length === 0 ? (
-            <div className="px-6 py-10 text-center text-sm text-[#475467]">
+            <div className="px-6 py-10 text-center text-sm text-slate-400">
               No invoices generated yet.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#E4E7EC] bg-[#F8F9FA] text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
+                  <tr className="border-b border-white/[0.08] bg-[#0D1119] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     <th className="px-6 py-3">Invoice #</th>
                     <th className="px-4 py-3">Client</th>
                     <th className="px-4 py-3 text-right">Foreign Gross</th>
-                    <th className="px-4 py-3 text-right">FX Rate Applied</th>
+                    <th className="px-4 py-3 text-right">FX Rate</th>
                     <th className="px-4 py-3 text-right">
                       Converted {profile.home_currency}
                     </th>
@@ -411,36 +407,36 @@ export function EarningsLedgerClient({
                     <th className="px-6 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E7EC]">
+                <tbody className="divide-y divide-white/[0.06]">
                   {invoices.map((inv) => {
                     const cur = inv.clients?.billing_currency ?? "USD";
                     return (
-                      <tr key={inv.id} className="hover:bg-[#F8F9FA]/60">
+                      <tr key={inv.id} className="hover:bg-white/[0.02]">
                         <td className="px-6 py-3.5">
-                          <div className="tabular-mono font-semibold text-[#101828]">
+                          <div className="tabular-mono font-semibold text-white">
                             {inv.invoice_number}
                           </div>
-                          <div className="text-xs text-[#475467]">
+                          <div className="text-xs text-slate-400">
                             {inv.period_start || inv.created_at.slice(0, 10)}
                           </div>
                         </td>
                         <td className="px-4 py-3.5">
-                          <div className="font-medium text-[#101828]">
+                          <div className="font-medium text-slate-200">
                             {inv.clients?.company_name ||
                               inv.clients?.client_name ||
                               "Client"}
                           </div>
-                          <div className="tabular-mono text-xs text-[#475467]">
+                          <div className="tabular-mono text-xs text-slate-400">
                             {Number(inv.total_hours).toFixed(2)}h
                           </div>
                         </td>
-                        <td className="tabular-mono px-4 py-3.5 text-right font-semibold text-[#101828]">
+                        <td className="tabular-mono px-4 py-3.5 text-right font-semibold text-white">
                           {formatCurrency(Number(inv.total_foreign_amount), cur)}
                         </td>
-                        <td className="tabular-mono px-4 py-3.5 text-right text-xs text-[#475467]">
+                        <td className="tabular-mono px-4 py-3.5 text-right text-xs text-slate-400">
                           1 {cur} = {Number(inv.fx_rate_to_home).toFixed(2)}
                         </td>
-                        <td className="tabular-mono px-4 py-3.5 text-right font-bold text-[#067647]">
+                        <td className="tabular-mono px-4 py-3.5 text-right font-bold text-emerald-400">
                           {formatCurrency(
                             Number(inv.estimated_home_net),
                             profile.home_currency
@@ -448,12 +444,12 @@ export function EarningsLedgerClient({
                         </td>
                         <td className="px-4 py-3.5">
                           {inv.status === "paid" ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[#ABEFC6] bg-[#ECFDF3] px-2.5 py-0.5 text-[11px] font-semibold text-[#067647]">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                               <CheckCircle2 className="h-3 w-3" />
                               Paid
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded-full border border-[#FEDF89] bg-[#FFFAEB] px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#B54708]">
+                            <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-amber-300">
                               {inv.status}
                             </span>
                           )}
@@ -463,7 +459,7 @@ export function EarningsLedgerClient({
                             <button
                               type="button"
                               onClick={() => setActiveInvoice(inv)}
-                              className="rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1 text-xs font-semibold text-[#101828] hover:bg-[#F8F9FA]"
+                              className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/[0.1]"
                             >
                               View Sheet
                             </button>
@@ -472,7 +468,7 @@ export function EarningsLedgerClient({
                                 type="button"
                                 disabled={isPending}
                                 onClick={() => handleMarkStatus(inv.id, "paid")}
-                                className="inline-flex items-center gap-1 rounded-md border border-[#ABEFC6] bg-[#ECFDF3] px-2.5 py-1 text-xs font-semibold text-[#067647] hover:bg-[#D1FADF] disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
                               >
                                 <RefreshCw className="h-3 w-3" />
                                 Mark Paid

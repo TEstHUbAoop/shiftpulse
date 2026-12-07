@@ -24,7 +24,7 @@ export default async function DashboardLayout({
     .single();
 
   return (
-    <div className="min-h-screen bg-[#FAFAFB]">
+    <div className="min-h-screen bg-[#090B10] text-slate-100">
       <DashboardNav
         userEmail={user.email ?? ""}
         fullName={profile?.full_name ?? null}

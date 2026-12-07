@@ -65,7 +65,6 @@ export function TimezoneOverlapMatrix({
 
   const slots = useMemo(() => build24HourSlots(homeTimezone), [homeTimezone]);
 
-  // Identify columns where home + at least one client are simultaneously in Open Hours (9-17)
   const overlapSlotIndexes = useMemo(() => {
     const set = new Set<number>();
     slots.forEach((slotDate, idx) => {
@@ -128,24 +127,23 @@ export function TimezoneOverlapMatrix({
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E4E7EC] bg-white px-5 py-3.5">
+      <div className="surface-card flex flex-wrap items-center justify-between gap-3 rounded-xl px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-4 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#067647]">
-            <span className="h-2.5 w-2.5 rounded-sm border border-[#ABEFC6] bg-[#ECFDF3]" />
+          <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400">
+            <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500/30 ring-1 ring-emerald-500/50" />
             Open Hours (9AM–5PM)
           </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#B54708]">
-            <span className="h-2.5 w-2.5 rounded-sm border border-[#FEDF89] bg-[#FFFAEB]" />
-            Shoulder (7–9AM, 5–8PM)
+          <span className="inline-flex items-center gap-1.5 font-medium text-amber-400">
+            <span className="h-2.5 w-2.5 rounded-sm bg-amber-500/20 ring-1 ring-amber-500/40" />
+            Shoulder
           </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#475467]">
-            <span className="h-2.5 w-2.5 rounded-sm border border-[#E4E7EC] bg-[#F8F9FA]" />
-            After Hours
+          <span className="inline-flex items-center gap-1.5 font-medium text-slate-400">
+            <span className="h-2.5 w-2.5 rounded-sm bg-white/[0.04] ring-1 ring-white/10" />
+            Off Hours
           </span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#175CD3]">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#067647]" />
-            Golden Overlap Column
+          <span className="inline-flex items-center gap-1.5 font-semibold text-sky-400">
+            <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" />
+            Golden Overlap
           </span>
         </div>
 
@@ -155,10 +153,10 @@ export function TimezoneOverlapMatrix({
             onChange={(e) => setZoneToAdd(e.target.value)}
             disabled={rows.length >= 5}
             aria-label="Add timezone to matrix"
-            className="rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#101828] outline-none focus:border-[#101828] disabled:opacity-50"
+            className="rounded-lg border border-white/15 bg-[#0D1119] px-2.5 py-1.5 text-xs font-medium text-white outline-none focus:border-emerald-400 disabled:opacity-50"
           >
             {COMMON_TIMEZONES.map((z) => (
-              <option key={z.value} value={z.value}>
+              <option key={z.value} value={z.value} className="bg-[#11151F]">
                 {z.label}
               </option>
             ))}
@@ -167,7 +165,7 @@ export function TimezoneOverlapMatrix({
             type="button"
             onClick={handleAddZone}
             disabled={rows.length >= 5}
-            className="inline-flex items-center gap-1 rounded-md bg-[#101828] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1D2939] disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Zone ({rows.length - 1}/4)
@@ -176,20 +174,19 @@ export function TimezoneOverlapMatrix({
       </div>
 
       {copiedBanner && (
-        <div className="flex items-center gap-2 rounded-md border border-[#ABEFC6] bg-[#ECFDF3] px-4 py-2.5 text-sm font-medium text-[#067647]">
-          <Check className="h-4 w-4 shrink-0" />
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-medium text-emerald-300">
+          <Check className="h-4 w-4 shrink-0 text-emerald-400" />
           <span>{copiedBanner}</span>
         </div>
       )}
 
-      {/* 24-Hour Matrix Grid */}
-      <div className="overflow-x-auto rounded-lg border border-[#E4E7EC] bg-white">
+      <div className="surface-card overflow-x-auto rounded-xl">
         <table className="w-full min-w-[960px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-[#E4E7EC] bg-[#F8F9FA]">
-              <th className="sticky left-0 z-10 w-48 border-r border-[#E4E7EC] bg-[#F8F9FA] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#475467]">
+            <tr className="border-b border-white/[0.08] bg-[#0D1119]">
+              <th className="sticky left-0 z-10 w-48 border-r border-white/[0.08] bg-[#0D1119] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
                 <div className="flex items-center gap-1.5">
-                  <Globe className="h-3.5 w-3.5 text-[#175CD3]" />
+                  <Globe className="h-3.5 w-3.5 text-sky-400" />
                   Timezone
                 </div>
               </th>
@@ -199,23 +196,23 @@ export function TimezoneOverlapMatrix({
                 return (
                   <th
                     key={idx}
-                    className={`border-r border-[#E4E7EC] p-0 text-center last:border-r-0 ${
+                    className={`border-r border-white/[0.06] p-0 text-center last:border-r-0 ${
                       isSelected
-                        ? "bg-[#101828] text-white"
+                        ? "bg-white text-slate-950"
                         : isOverlap
-                          ? "bg-[#ECFDF3] text-[#067647]"
-                          : "text-[#475467]"
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : "text-slate-400"
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => handleSelectSlot(idx)}
                       title="Click to copy meeting proposal for this hour"
-                      className="tabular-mono flex w-full flex-col items-center py-2.5 text-[11px] font-semibold transition hover:bg-[#101828]/5"
+                      className="tabular-mono flex w-full flex-col items-center py-2.5 text-[11px] font-semibold transition hover:bg-white/[0.06]"
                     >
                       <span>{String(idx).padStart(2, "0")}</span>
                       {isOverlap && !isSelected && (
-                        <span className="mt-0.5 h-1 w-3 rounded-full bg-[#067647]" />
+                        <span className="mt-0.5 h-1 w-3 rounded-full bg-emerald-400" />
                       )}
                     </button>
                   </th>
@@ -223,16 +220,16 @@ export function TimezoneOverlapMatrix({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E4E7EC]">
+          <tbody className="divide-y divide-white/[0.06]">
             {rows.map((row) => (
               <tr key={row.id}>
-                <td className="sticky left-0 z-10 border-r border-[#E4E7EC] bg-white px-4 py-3">
+                <td className="sticky left-0 z-10 border-r border-white/[0.08] bg-[#11151F] px-4 py-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="text-xs font-semibold text-[#101828]">
+                      <div className="text-xs font-semibold text-white">
                         {row.label}
                       </div>
-                      <div className="tabular-mono text-[11px] text-[#475467]">
+                      <div className="tabular-mono text-[11px] text-slate-500">
                         {row.timeZone}
                       </div>
                     </div>
@@ -240,7 +237,7 @@ export function TimezoneOverlapMatrix({
                       <button
                         type="button"
                         onClick={() => handleRemoveZone(row.id)}
-                        className="rounded p-1 text-[#98A2B3] hover:bg-[#F8F9FA] hover:text-[#101828]"
+                        className="rounded p-1 text-slate-500 hover:bg-white/[0.06] hover:text-white"
                         aria-label={`Remove ${row.label}`}
                       >
                         <X className="h-3.5 w-3.5" />
@@ -254,24 +251,25 @@ export function TimezoneOverlapMatrix({
                   const status = getWorkWindowStatus(hour);
                   const isSelected = selectedSlotIndex === idx;
 
-                  let cellClasses = "bg-[#F8F9FA] text-[#667085]";
+                  let cellClasses = "bg-[#0D1119] text-slate-500";
                   if (status === "open") {
-                    cellClasses = "bg-[#ECFDF3] text-[#067647] font-semibold";
+                    cellClasses =
+                      "bg-emerald-500/15 text-emerald-300 font-semibold";
                   } else if (status === "shoulder") {
-                    cellClasses = "bg-[#FFFAEB] text-[#B54708] font-medium";
+                    cellClasses = "bg-amber-500/10 text-amber-300 font-medium";
                   }
 
                   return (
                     <td
                       key={idx}
-                      className={`border-r border-[#E4E7EC] p-0 text-center last:border-r-0 ${
-                        isSelected ? "ring-2 ring-inset ring-[#101828]" : ""
+                      className={`border-r border-white/[0.06] p-0 text-center last:border-r-0 ${
+                        isSelected ? "ring-2 ring-inset ring-white" : ""
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => handleSelectSlot(idx)}
-                        className={`tabular-mono block w-full py-3.5 text-xs transition hover:brightness-95 ${cellClasses}`}
+                        className={`tabular-mono block w-full py-3.5 text-xs transition hover:brightness-125 ${cellClasses}`}
                       >
                         {String(hour).padStart(2, "0")}
                       </button>
@@ -284,17 +282,16 @@ export function TimezoneOverlapMatrix({
         </table>
       </div>
 
-      {/* Selected Column Proposal Preview */}
       {selectedDate && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#E4E7EC] bg-white px-5 py-4">
+        <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-xl px-5 py-4">
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#475467]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Selected Slot:
             </span>
             {rows.map((r) => (
               <span
                 key={r.id}
-                className="tabular-mono rounded-md border border-[#E4E7EC] bg-[#F8F9FA] px-2.5 py-1 text-xs font-medium text-[#101828]"
+                className="tabular-mono rounded-md border border-white/10 bg-[#0D1119] px-2.5 py-1 text-xs font-medium text-slate-200"
               >
                 {r.label.split(" ")[0]}:{" "}
                 {formatShortTimeInTimezone(selectedDate, r.timeZone)}{" "}
@@ -307,7 +304,7 @@ export function TimezoneOverlapMatrix({
             onClick={() =>
               selectedSlotIndex !== null && handleSelectSlot(selectedSlotIndex)
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-semibold text-[#101828] hover:bg-[#F8F9FA]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.1]"
           >
             <ClipboardCopy className="h-3.5 w-3.5" />
             Copy Proposal

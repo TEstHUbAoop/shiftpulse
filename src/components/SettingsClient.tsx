@@ -147,10 +147,10 @@ export function SettingsClient({
     <>
       <div className="space-y-6">
         <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[#101828]">
+          <h1 className="text-[22px] font-bold tracking-tight text-white">
             Settings &amp; Billing
           </h1>
-          <p className="mt-1 text-sm text-[#667085]">
+          <p className="mt-1 text-sm text-slate-400">
             Manage your billing identity, BIR TIN, Wise/SWIFT payout details,
             Google Drive integration, and subscription.
           </p>
@@ -160,8 +160,8 @@ export function SettingsClient({
           <div
             className={`rounded-lg border px-4 py-2.5 text-sm font-medium ${
               banner.type === "success"
-                ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
-                : "border-red-200 bg-red-50 text-red-700"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-red-500/30 bg-red-500/10 text-red-300"
             }`}
           >
             {banner.text}
@@ -169,18 +169,17 @@ export function SettingsClient({
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Profile & Payout Details Form */}
           <form
             onSubmit={handleSaveProfile}
             className="surface-card space-y-5 rounded-xl p-6 lg:col-span-2"
           >
-            <h2 className="text-sm font-bold text-[#101828]">
+            <h2 className="text-sm font-bold text-white">
               Contractor Profile &amp; Payout Ledger
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-[#344054]">
+                <label className="block text-xs font-medium text-slate-300">
                   Full Name *
                 </label>
                 <input
@@ -189,12 +188,12 @@ export function SettingsClient({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Juan Dela Cruz"
-                  className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                  className="mt-1.5 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#344054]">
+                <label className="block text-xs font-medium text-slate-300">
                   Tax Identification Number (BIR TIN)
                 </label>
                 <input
@@ -202,20 +201,20 @@ export function SettingsClient({
                   value={tinNumber}
                   onChange={(e) => setTinNumber(e.target.value)}
                   placeholder="123-456-789-000"
-                  className="tabular-mono mt-1.5 w-full rounded-lg border border-[#D0D5DD] px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                  className="tabular-mono mt-1.5 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-[#344054]">
+                <label className="block text-xs font-medium text-slate-300">
                   Home Timezone
                 </label>
                 <select
                   value={homeTimezone}
                   onChange={(e) => setHomeTimezone(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                  className="mt-1.5 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
                 >
                   {COMMON_TIMEZONES.map((tz) => (
                     <option key={tz.value} value={tz.value}>
@@ -226,13 +225,13 @@ export function SettingsClient({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#344054]">
+                <label className="block text-xs font-medium text-slate-300">
                   Home Currency
                 </label>
                 <select
                   value={homeCurrency}
                   onChange={(e) => setHomeCurrency(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                  className="mt-1.5 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
                 >
                   <option value="PHP">PHP — Philippine Peso</option>
                   <option value="USD">USD — US Dollar</option>
@@ -243,10 +242,10 @@ export function SettingsClient({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#344054]">
+              <label className="block text-xs font-medium text-slate-300">
                 Wise / SWIFT / Local Bank Payout Details
               </label>
-              <p className="mt-0.5 text-xs text-[#667085]">
+              <p className="mt-0.5 text-xs text-slate-400">
                 Printed automatically at the bottom of your generated client
                 invoices.
               </p>
@@ -257,15 +256,15 @@ export function SettingsClient({
                 placeholder={
                   "Wise Email: juan@example.com\nAccount Name: Juan Dela Cruz\nUSD Routing (ACH): 026073150\nBank SWIFT: BOPIPHMM (BPI)"
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] px-3 py-2 font-mono text-xs outline-none focus:border-[#101828]"
+                className="mt-1.5 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 font-mono text-xs text-white placeholder:text-slate-600 outline-none focus:border-emerald-400"
               />
             </div>
 
-            <div className="flex justify-end border-t border-[#EAECF0] pt-4">
+            <div className="flex justify-end border-t border-white/[0.08] pt-4">
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#101828] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1D2939] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
               >
                 <Save className="h-3.5 w-3.5" />
                 {isPending ? "Saving..." : "Save Profile Settings"}
@@ -273,33 +272,31 @@ export function SettingsClient({
             </div>
           </form>
 
-          {/* Right Column */}
           <div className="space-y-6">
-            {/* Google Drive */}
             <section className="surface-card rounded-xl p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#175CD3]" />
-                  <h2 className="text-sm font-bold text-[#101828]">
+                  <FileText className="h-4 w-4 text-sky-400" />
+                  <h2 className="text-sm font-bold text-white">
                     Google Drive Auto-Share
                   </h2>
                 </div>
                 {driveConnected ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#ABEFC6] bg-[#ECFDF3] px-2 py-0.5 text-[10px] font-bold text-[#067647]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                     <CheckCircle2 className="h-3 w-3" />
                     Connected
                   </span>
                 ) : (
-                  <span className="rounded-full border border-[#EAECF0] bg-[#FAFAFB] px-2 py-0.5 text-[10px] font-semibold text-[#667085]">
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-semibold text-slate-400">
                     Optional
                   </span>
                 )}
               </div>
 
-              <p className="mt-2 text-xs leading-relaxed text-[#475467]">
-                Uses least-privilege <span className="font-mono">drive.file</span>{" "}
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                Uses least-privilege <span className="font-mono text-slate-300">drive.file</span>{" "}
                 scope to create standup docs inside{" "}
-                <span className="font-semibold text-[#101828]">
+                <span className="font-semibold text-white">
                   ShiftPulse Reports
                 </span>{" "}
                 and share directly with your boss&apos;s email.
@@ -311,7 +308,7 @@ export function SettingsClient({
                     type="button"
                     disabled={isPending}
                     onClick={handleDisconnectDrive}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-semibold text-[#475467] hover:bg-[#F9FAFB] hover:text-red-600"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-red-400"
                   >
                     <Unlink className="h-3.5 w-3.5" />
                     Disconnect Google Drive
@@ -320,7 +317,7 @@ export function SettingsClient({
                   <button
                     type="button"
                     onClick={handleConnectGoogleDrive}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D1E9FF] bg-[#EFF8FF] px-3.5 py-2 text-xs font-semibold text-[#175CD3] hover:bg-[#D1E9FF]/70"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/20"
                   >
                     <FileText className="h-3.5 w-3.5" />
                     {GOOGLE_AUTH_ENABLED
@@ -331,27 +328,26 @@ export function SettingsClient({
               </div>
             </section>
 
-            {/* Polar Subscription */}
             <section className="surface-card rounded-xl p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <CreditCard className="h-4 w-4 text-[#067647]" />
-                  <h2 className="text-sm font-bold text-[#101828]">
+                  <CreditCard className="h-4 w-4 text-emerald-400" />
+                  <h2 className="text-sm font-bold text-white">
                     Subscription &amp; Billing
                   </h2>
                 </div>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${
                     isPro
-                      ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
-                      : "border-[#EAECF0] bg-[#FAFAFB] text-[#667085]"
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                      : "border-white/10 bg-white/[0.04] text-slate-400"
                   }`}
                 >
                   {isPro ? "Pro Active" : "Starter"}
                 </span>
               </div>
 
-              <p className="mt-2 text-xs leading-relaxed text-[#475467]">
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
                 {isPro
                   ? "Your ShiftPulse Pro subscription is active. Manage invoices, payment methods, or cancellation via Polar.sh."
                   : "Upgrade to Pro ($9/mo or $79/yr) for unlimited clients, unlimited shifts & boss emails, Google Drive auto-share, and BIR CSV exports."}
@@ -361,7 +357,7 @@ export function SettingsClient({
                 {isPro ? (
                   <a
                     href="/api/portal"
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F9FAFB]"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/[0.1]"
                   >
                     Open Polar Customer Portal
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -370,7 +366,7 @@ export function SettingsClient({
                   <button
                     type="button"
                     onClick={() => setUpgradeOpen(true)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#101828] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D2939]"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     Upgrade to ShiftPulse Pro

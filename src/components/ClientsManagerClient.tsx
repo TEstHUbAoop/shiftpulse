@@ -13,6 +13,7 @@ import {
 import { createClientRecord, updateClientRecord } from "@/actions/clients";
 import { COMMON_TIMEZONES, getCityLabel } from "@/lib/timezones";
 import { formatCurrency } from "@/lib/fx";
+import { FREE_LIMITS } from "@/lib/plans";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import type { BillingCurrency, Client } from "@/types/database";
 
@@ -64,13 +65,11 @@ export function ClientsManagerClient({
   const [upgradeReason, setUpgradeReason] = useState<string | undefined>();
   const [isPending, startTransition] = useTransition();
 
-  const activeCount = clients.filter((c) => c.is_active).length;
-
   function openNewClientForm() {
     setBanner(null);
-    if (!isPro && activeCount >= 1) {
+    if (!isPro && clients.length >= FREE_LIMITS.maxClients) {
       setUpgradeReason(
-        "Free plan includes 1 active international client. Upgrade to ShiftPulse Pro to add unlimited clients."
+        `Starter plan is limited to ${FREE_LIMITS.maxClients} client. Upgrade to ShiftPulse Pro for unlimited international clients.`
       );
       setUpgradeOpen(true);
       return;
@@ -156,10 +155,10 @@ export function ClientsManagerClient({
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#101828]">
+            <h1 className="text-[22px] font-bold tracking-tight text-white">
               International Clients
             </h1>
-            <p className="mt-1 text-sm text-[#475467]">
+            <p className="mt-1 text-sm text-slate-400">
               Configure boss emails once to automate shift-end standup delivery
               and multi-currency billing.
             </p>
@@ -168,13 +167,13 @@ export function ClientsManagerClient({
           <button
             type="button"
             onClick={openNewClientForm}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#101828] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1D2939]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
           >
             <Plus className="h-4 w-4" />
             Add Client
             {!isPro && (
-              <span className="ml-1 rounded bg-white/15 px-1.5 py-0.5 text-[10px]">
-                {activeCount}/1 Free
+              <span className="ml-1 rounded bg-slate-950/15 px-1.5 py-0.5 text-[10px]">
+                {clients.length}/{FREE_LIMITS.maxClients} Starter
               </span>
             )}
           </button>
@@ -182,30 +181,29 @@ export function ClientsManagerClient({
 
         {banner && (
           <div
-            className={`rounded-md border px-4 py-2.5 text-sm font-medium ${
+            className={`rounded-lg border px-4 py-2.5 text-sm font-medium ${
               banner.type === "success"
-                ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
-                : "border-red-200 bg-red-50 text-red-700"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-red-500/30 bg-red-500/10 text-red-300"
             }`}
           >
             {banner.text}
           </div>
         )}
 
-        {/* Client Cards Grid */}
         {clients.length === 0 ? (
-          <div className="rounded-lg border border-[#E4E7EC] bg-white px-6 py-12 text-center">
-            <p className="text-sm font-medium text-[#101828]">
+          <div className="surface-card rounded-xl px-6 py-12 text-center">
+            <p className="text-sm font-semibold text-white">
               No international clients configured yet.
             </p>
-            <p className="mt-1 text-xs text-[#475467]">
+            <p className="mt-1 text-xs text-slate-400">
               Add your first client with their timezone, hourly rate, and boss
               email for automated standups.
             </p>
             <button
               type="button"
               onClick={openNewClientForm}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#101828] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D2939]"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Your First Client
@@ -216,17 +214,17 @@ export function ClientsManagerClient({
             {clients.map((client) => (
               <div
                 key={client.id}
-                className="flex flex-col justify-between rounded-lg border border-[#E4E7EC] bg-white p-5"
+                className="surface-card flex flex-col justify-between rounded-xl p-5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-base font-bold text-[#101828]">
+                      <h2 className="text-base font-bold text-white">
                         {client.company_name || client.client_name}
                       </h2>
-                      <p className="text-xs text-[#475467]">
+                      <p className="text-xs text-slate-400">
                         Boss / Contact: {client.client_name} ·{" "}
-                        <span className="font-medium text-[#101828]">
+                        <span className="font-medium text-slate-200">
                           {client.contact_email}
                         </span>
                       </p>
@@ -234,19 +232,19 @@ export function ClientsManagerClient({
                     <button
                       type="button"
                       onClick={() => openEditClientForm(client)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1 text-xs font-semibold text-[#475467] hover:bg-[#F8F9FA] hover:text-[#101828]"
+                      className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-white/[0.1] hover:text-white"
                     >
                       <Pencil className="h-3 w-3" />
                       Edit
                     </button>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-md border border-[#E4E7EC] bg-[#F8F9FA] p-3 text-xs">
+                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-white/[0.08] bg-[#0D1119] p-3 text-xs">
                     <div>
-                      <div className="text-[11px] uppercase tracking-wider text-[#475467]">
+                      <div className="text-[11px] uppercase tracking-wider text-slate-500">
                         Hourly Rate
                       </div>
-                      <div className="mt-0.5 tabular-mono text-sm font-bold text-[#067647]">
+                      <div className="mt-0.5 tabular-mono text-sm font-bold text-emerald-400">
                         {formatCurrency(
                           Number(client.hourly_rate),
                           client.billing_currency
@@ -255,23 +253,23 @@ export function ClientsManagerClient({
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] uppercase tracking-wider text-[#475467]">
+                      <div className="text-[11px] uppercase tracking-wider text-slate-500">
                         Timezone
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1 font-semibold text-[#101828]">
-                        <Globe className="h-3 w-3 text-[#175CD3]" />
+                      <div className="mt-0.5 flex items-center gap-1 font-semibold text-white">
+                        <Globe className="h-3 w-3 text-sky-400" />
                         {getCityLabel(client.client_timezone)}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E4E7EC] pt-3.5">
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-3.5">
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                       client.auto_email_standup
-                        ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
-                        : "border-[#E4E7EC] bg-[#F8F9FA] text-[#475467]"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                        : "border-white/10 bg-white/[0.04] text-slate-400"
                     }`}
                   >
                     <Mail className="h-3 w-3" />
@@ -281,8 +279,8 @@ export function ClientsManagerClient({
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                       client.auto_drive_share
-                        ? "border-[#B2DDFF] bg-[#EFF8FF] text-[#175CD3]"
-                        : "border-[#E4E7EC] bg-[#F8F9FA] text-[#475467]"
+                        ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
+                        : "border-white/10 bg-white/[0.04] text-slate-400"
                     }`}
                   >
                     <FileText className="h-3 w-3" />
@@ -298,19 +296,19 @@ export function ClientsManagerClient({
       {/* Add / Edit Client Modal */}
       {formOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#101828]/50 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg rounded-lg border border-[#E4E7EC] bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E4E7EC] px-6 py-4">
-              <h2 className="text-base font-bold text-[#101828]">
+          <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#11151F] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
+              <h2 className="text-base font-bold text-white">
                 {form.id ? "Edit International Client" : "Add International Client"}
               </h2>
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="rounded-md p-1 text-[#475467] hover:bg-[#F8F9FA]"
+                className="rounded-md p-1 text-slate-400 hover:bg-white/[0.06]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -319,7 +317,7 @@ export function ClientsManagerClient({
             <form onSubmit={handleSubmit} className="space-y-4 p-6">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#101828]">
+                  <label className="block text-xs font-medium text-slate-300">
                     Boss / Contact Name *
                   </label>
                   <input
@@ -330,11 +328,11 @@ export function ClientsManagerClient({
                       setForm({ ...form, client_name: e.target.value })
                     }
                     placeholder="Sarah Jenkins"
-                    className="mt-1 w-full rounded-md border border-[#E4E7EC] px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#101828]">
+                  <label className="block text-xs font-medium text-slate-300">
                     Company Name
                   </label>
                   <input
@@ -344,13 +342,13 @@ export function ClientsManagerClient({
                       setForm({ ...form, company_name: e.target.value })
                     }
                     placeholder="Northstar Commerce LLC"
-                    className="mt-1 w-full rounded-md border border-[#E4E7EC] px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#101828]">
+                <label className="block text-xs font-medium text-slate-300">
                   Boss Email (Auto-Standup Recipient) *
                 </label>
                 <input
@@ -361,13 +359,13 @@ export function ClientsManagerClient({
                     setForm({ ...form, contact_email: e.target.value })
                   }
                   placeholder="sarah@northstarcommerce.com"
-                  className="mt-1 w-full rounded-md border border-[#E4E7EC] px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="sm:col-span-1">
-                  <label className="block text-xs font-semibold text-[#101828]">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300">
                     Currency
                   </label>
                   <select
@@ -378,7 +376,7 @@ export function ClientsManagerClient({
                         billing_currency: e.target.value as BillingCurrency,
                       })
                     }
-                    className="mt-1 w-full rounded-md border border-[#E4E7EC] bg-white px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
                   >
                     <option value="USD">USD ($)</option>
                     <option value="AUD">AUD (A$)</option>
@@ -387,8 +385,8 @@ export function ClientsManagerClient({
                   </select>
                 </div>
 
-                <div className="sm:col-span-1">
-                  <label className="block text-xs font-semibold text-[#101828]">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300">
                     Hourly Rate *
                   </label>
                   <input
@@ -400,12 +398,12 @@ export function ClientsManagerClient({
                     onChange={(e) =>
                       setForm({ ...form, hourly_rate: e.target.value })
                     }
-                    className="tabular-mono mt-1 w-full rounded-md border border-[#E4E7EC] px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                    className="tabular-mono mt-1 w-full rounded-lg border border-white/15 bg-[#0D1119] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
                   />
                 </div>
 
-                <div className="sm:col-span-1">
-                  <label className="block text-xs font-semibold text-[#101828]">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300">
                     Timezone
                   </label>
                   <select
@@ -413,7 +411,7 @@ export function ClientsManagerClient({
                     onChange={(e) =>
                       setForm({ ...form, client_timezone: e.target.value })
                     }
-                    className="mt-1 w-full rounded-md border border-[#E4E7EC] bg-white px-2.5 py-2 text-sm outline-none focus:border-[#101828]"
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-[#0D1119] px-2.5 py-2 text-sm text-white outline-none focus:border-emerald-400"
                   >
                     {COMMON_TIMEZONES.map((tz) => (
                       <option key={tz.value} value={tz.value}>
@@ -424,8 +422,7 @@ export function ClientsManagerClient({
                 </div>
               </div>
 
-              {/* Automation Toggles */}
-              <div className="space-y-3 rounded-md border border-[#E4E7EC] bg-[#F8F9FA] p-4">
+              <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0D1119] p-4">
                 <label className="flex cursor-pointer items-start gap-3">
                   <input
                     type="checkbox"
@@ -433,43 +430,45 @@ export function ClientsManagerClient({
                     onChange={(e) =>
                       setForm({ ...form, auto_email_standup: e.target.checked })
                     }
-                    className="mt-0.5 h-4 w-4 accent-[#067647]"
+                    className="mt-0.5 h-4 w-4 accent-emerald-500"
                   />
                   <div>
-                    <div className="text-xs font-semibold text-[#101828]">
-                      Auto-Email Standup on Shift End (Free &amp; Pro)
+                    <div className="text-xs font-semibold text-white">
+                      Auto-Email Standup on Shift End
                     </div>
-                    <div className="text-xs text-[#475467]">
-                      Automatically dispatches the formatted deliverables &amp;
-                      public verification link to the boss&apos;s email via Resend.
+                    <div className="text-xs text-slate-400">
+                      Automatically dispatches deliverables &amp; public
+                      verification link to your boss&apos;s inbox via Resend.
                     </div>
                   </div>
                 </label>
 
-                <label className="flex cursor-pointer items-start gap-3 border-t border-[#E4E7EC] pt-3">
+                <label className="flex cursor-pointer items-start gap-3 border-t border-white/[0.08] pt-3">
                   <input
                     type="checkbox"
                     checked={form.auto_drive_share}
                     onChange={(e) => handleToggleDriveShare(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#175CD3]"
+                    className="mt-0.5 h-4 w-4 accent-sky-400"
                   />
                   <div className="flex-1">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#101828]">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
                       <span>Auto-Share Google Doc to Boss Email</span>
                       {!isPro && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-[#FFFAEB] px-1.5 py-0.5 text-[10px] font-bold text-[#B54708]">
+                        <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
                           <Lock className="h-2.5 w-2.5" />
                           PRO
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-[#475467]">
-                      Creates a Google Doc in your{" "}
-                      <span className="font-mono">ShiftPulse Reports</span>{" "}
-                      folder and shares it as Commenter with your boss.
+                    <div className="text-xs text-slate-400">
+                      Creates a Google Doc in{" "}
+                      <span className="font-mono text-slate-300">
+                        ShiftPulse Reports
+                      </span>{" "}
+                      and shares it with your boss.
                       {!googleDriveConnected && isPro && (
-                        <span className="ml-1 font-medium text-[#B54708]">
-                          (Connect Google Drive in Settings to activate.)
+                        <span className="ml-1 font-medium text-amber-300">
+                          (Connect Google Drive in Settings first.)
                         </span>
                       )}
                     </div>
@@ -481,14 +480,14 @@ export function ClientsManagerClient({
                 <button
                   type="button"
                   onClick={() => setFormOpen(false)}
-                  className="rounded-md border border-[#E4E7EC] bg-white px-4 py-2 text-xs font-semibold text-[#475467] hover:bg-[#F8F9FA]"
+                  className="rounded-lg border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/[0.08]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-md bg-[#101828] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D2939] disabled:opacity-50"
+                  className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
                 >
                   {isPending
                     ? "Saving..."

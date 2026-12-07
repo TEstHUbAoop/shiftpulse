@@ -35,10 +35,10 @@ export default async function SchedulePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[#101828]">
+        <h1 className="text-[22px] font-bold tracking-tight text-white">
           24-Hour Timezone Overlap Matrix
         </h1>
-        <p className="mt-1 text-sm text-[#475467]">
+        <p className="mt-1 text-sm text-slate-400">
           Compare your home workday against up to 4 international client
           timezones. Click any hour column to copy a formatted multi-timezone
           meeting proposal.

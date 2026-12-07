@@ -150,12 +150,12 @@ function LoginForm() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-white lg:grid-cols-12">
-      {/* Left Editorial Brand Panel */}
-      <div className="hidden flex-col justify-between bg-[#101828] p-10 text-white lg:col-span-5 lg:flex xl:p-12">
+    <div className="grid min-h-screen grid-cols-1 bg-[#090B10] text-slate-100 lg:grid-cols-12">
+      {/* Left Brand Panel */}
+      <div className="obsidian-grid-bg hidden flex-col justify-between border-r border-white/[0.08] p-10 lg:col-span-5 lg:flex xl:p-12">
         <Link href="/" className="flex items-center gap-2.5">
-          <BrandMark size="sm" inverted />
-          <span className="font-heading text-[15px] font-bold tracking-tight">
+          <BrandMark size="sm" />
+          <span className="font-heading text-[15px] font-bold tracking-tight text-white">
             ShiftPulse
           </span>
         </Link>
@@ -164,48 +164,50 @@ function LoginForm() {
           <h2 className="text-2xl font-bold leading-snug tracking-tight text-white">
             Verified work logs your international clients actually trust.
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#98A2B3]">
-            Clock in, check off deliverables, and let ShiftPulse email your
-            standup and log your cross-border PHP income automatically.
+          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            Zero screenshot spyware. Clock in, check off deliverables, and let
+            ShiftPulse email your standup and log your PHP income automatically.
           </p>
 
-          <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.04] p-5">
-            <div className="flex items-center justify-between text-xs text-[#98A2B3]">
+          <div className="surface-card mt-8 rounded-xl p-5">
+            <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Dispatched Standup</span>
-              <span className="tabular-mono text-[#6CE9A6]">06h 30m · $117.00</span>
+              <span className="tabular-mono font-semibold text-emerald-400">
+                06h 30m · $117.00
+              </span>
             </div>
-            <div className="mt-3 space-y-2 text-xs text-[#EAECF0]">
+            <div className="mt-3 space-y-2 text-xs text-slate-200">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#6CE9A6]" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                 <span>Cleared 32 Zendesk &amp; Shopify tickets</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#6CE9A6]" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                 <span>Sent verified link to sarah@northstar.co</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="text-xs text-[#667085]">
-          Zero screenshot spyware · Encrypted via Supabase RLS
+        <div className="text-xs text-slate-500">
+          Zero screenshot spyware · Protected by Supabase RLS
         </div>
       </div>
 
-      {/* Right Auth Form Panel */}
+      {/* Right Auth Form */}
       <div className="flex flex-col items-center justify-center px-4 py-12 sm:px-8 lg:col-span-7">
         <div className="w-full max-w-[380px]">
           <Link href="/" className="mb-8 flex items-center gap-2.5 lg:hidden">
             <BrandMark size="sm" />
-            <span className="font-heading text-base font-bold text-[#101828]">
+            <span className="font-heading text-base font-bold text-white">
               ShiftPulse
             </span>
           </Link>
 
-          <h1 className="text-2xl font-bold tracking-tight text-[#101828]">
+          <h1 className="text-2xl font-bold tracking-tight text-white">
             {mode === "login" ? "Sign in" : "Create your account"}
           </h1>
-          <p className="mt-1.5 text-sm text-[#667085]">
+          <p className="mt-1.5 text-sm text-slate-400">
             {mode === "login"
               ? "Welcome back. Enter your email and password to continue."
               : "Start free with 1 client and 10 tracked shifts per month."}
@@ -215,15 +217,14 @@ function LoginForm() {
             <div
               className={`mt-5 rounded-lg border px-3.5 py-2.5 text-xs font-medium ${
                 feedback.type === "error"
-                  ? "border-red-200 bg-red-50 text-red-700"
-                  : "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
+                  ? "border-red-500/30 bg-red-500/10 text-red-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
               }`}
             >
               {feedback.text}
             </div>
           )}
 
-          {/* Google OAuth (only shown when enabled in Supabase & env) */}
           {GOOGLE_AUTH_ENABLED && (
             <>
               <div className="mt-6 space-y-2.5">
@@ -231,27 +232,27 @@ function LoginForm() {
                   type="button"
                   disabled={loading}
                   onClick={handleGoogleSignIn}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-[#D0D5DD] bg-white px-4 py-2.5 text-sm font-semibold text-[#344054] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition hover:bg-[#F9FAFB] disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.1] disabled:opacity-50"
                 >
                   <GoogleIcon />
                   Continue with Google
                 </button>
 
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-[#667085]">
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-400">
                   <input
                     type="checkbox"
                     checked={includeDriveScope}
                     onChange={(e) => setIncludeDriveScope(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[#101828]"
+                    className="h-3.5 w-3.5 accent-emerald-500"
                   />
                   <span>Include Google Drive permission for auto-shared docs</span>
                 </label>
               </div>
 
               <div className="my-6 flex items-center gap-3">
-                <div className="h-px flex-1 bg-[#EAECF0]" />
-                <span className="text-xs text-[#98A2B3]">or</span>
-                <div className="h-px flex-1 bg-[#EAECF0]" />
+                <div className="h-px flex-1 bg-white/10" />
+                <span className="text-xs text-slate-500">or</span>
+                <div className="h-px flex-1 bg-white/10" />
               </div>
             </>
           )}
@@ -259,7 +260,7 @@ function LoginForm() {
           <form onSubmit={handleEmailAuth} className="mt-6 space-y-4">
             {mode === "signup" && (
               <div>
-                <label className="block text-xs font-medium text-[#344054]">
+                <label className="block text-xs font-medium text-slate-300">
                   Full name
                 </label>
                 <input
@@ -268,13 +269,13 @@ function LoginForm() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Maria Santos"
-                  className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#101828]"
+                  className="mt-1.5 w-full rounded-lg border border-white/15 bg-[#11151F] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-medium text-[#344054]">
+              <label className="block text-xs font-medium text-slate-300">
                 Email
               </label>
               <input
@@ -283,12 +284,12 @@ function LoginForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@domain.com"
-                className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#101828]"
+                className="mt-1.5 w-full rounded-lg border border-white/15 bg-[#11151F] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#344054]">
+              <label className="block text-xs font-medium text-slate-300">
                 Password
               </label>
               <input
@@ -298,14 +299,14 @@ function LoginForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#101828]"
+                className="mt-1.5 w-full rounded-lg border border-white/15 bg-[#11151F] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#101828] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.12)] transition hover:bg-[#1D2939] disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
             >
               {loading
                 ? "Please wait..."
@@ -316,7 +317,7 @@ function LoginForm() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-xs text-[#667085]">
+          <p className="mt-6 text-center text-xs text-slate-400">
             {mode === "login" ? (
               <>
                 Don&apos;t have an account?{" "}
@@ -326,7 +327,7 @@ function LoginForm() {
                     setFeedback(null);
                     setMode("signup");
                   }}
-                  className="font-semibold text-[#101828] hover:underline"
+                  className="font-semibold text-white hover:underline"
                 >
                   Sign up
                 </button>
@@ -340,7 +341,7 @@ function LoginForm() {
                     setFeedback(null);
                     setMode("login");
                   }}
-                  className="font-semibold text-[#101828] hover:underline"
+                  className="font-semibold text-white hover:underline"
                 >
                   Sign in
                 </button>
@@ -357,7 +358,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-white text-sm text-[#667085]">
+        <div className="flex min-h-screen items-center justify-center bg-[#090B10] text-sm text-slate-400">
           Loading...
         </div>
       }

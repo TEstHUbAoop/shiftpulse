@@ -11,10 +11,10 @@ interface UpgradeModalProps {
 
 const PRO_BENEFITS = [
   "Unlimited international clients (USD, AUD, GBP, EUR)",
+  "Unlimited monthly shifts, standup emails & client invoices",
   "Auto-Share formatted Google Drive standup docs directly to your boss",
-  "Unlimited standup history & verified client links",
+  "Unlimited permanent standup history & verified client links",
   "1-click Quarterly BIR / Tax CSV ledger exports with live FX",
-  "Priority Resend email dispatch & printable Wise/SWIFT invoices",
 ];
 
 export function UpgradeModal({
@@ -33,29 +33,29 @@ export function UpgradeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#101828]/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="upgrade-modal-title"
     >
-      <div className="w-full max-w-lg rounded-lg border border-[#E4E7EC] bg-white shadow-xl">
-        <div className="flex items-start justify-between border-b border-[#E4E7EC] px-6 py-5">
+      <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#11151F] shadow-2xl">
+        <div className="flex items-start justify-between border-b border-white/[0.08] px-6 py-5">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#ABEFC6] bg-[#ECFDF3] px-2.5 py-0.5 text-xs font-semibold text-[#067647]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
               <Sparkles className="h-3.5 w-3.5" />
               ShiftPulse Pro
             </div>
             <h2
               id="upgrade-modal-title"
-              className="mt-2 text-xl font-bold text-[#101828]"
+              className="mt-2 text-xl font-bold text-white"
             >
-              Upgrade for Multi-Client Automation &amp; Tax Exports
+              Unlock Unlimited Clients, Standups &amp; Tax Exports
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[#475467] transition hover:bg-[#F8F9FA] hover:text-[#101828]"
+            className="rounded-md p-1.5 text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
             aria-label="Close upgrade modal"
           >
             <X className="h-5 w-5" />
@@ -64,35 +64,35 @@ export function UpgradeModal({
 
         <div className="px-6 py-5">
           {reason && (
-            <div className="mb-4 rounded-md border border-[#FEDF89] bg-[#FFFAEB] px-3.5 py-2.5 text-sm text-[#B54708]">
+            <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-200">
               {reason}
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 rounded-md border border-[#E4E7EC] bg-[#F8F9FA] p-4">
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-white/[0.08] bg-[#0D1119] p-4">
             <div>
-              <div className="text-xs font-medium uppercase tracking-wider text-[#475467]">
+              <div className="text-xs font-medium uppercase tracking-wider text-slate-400">
                 Monthly
               </div>
               <div className="mt-1 flex items-baseline gap-1">
-                <span className="tabular-mono text-2xl font-bold text-[#101828]">
+                <span className="tabular-mono text-2xl font-bold text-white">
                   $9
                 </span>
-                <span className="text-xs text-[#475467]">/ month</span>
+                <span className="text-xs text-slate-400">/ month</span>
               </div>
             </div>
-            <div className="border-l border-[#E4E7EC] pl-4">
-              <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[#067647]">
+            <div className="border-l border-white/[0.08] pl-4">
+              <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-emerald-400">
                 Annual
-                <span className="rounded bg-[#ECFDF3] px-1.5 py-0.5 text-[10px] font-semibold">
+                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
                   Save 27%
                 </span>
               </div>
               <div className="mt-1 flex items-baseline gap-1">
-                <span className="tabular-mono text-2xl font-bold text-[#101828]">
+                <span className="tabular-mono text-2xl font-bold text-white">
                   $79
                 </span>
-                <span className="text-xs text-[#475467]">/ year</span>
+                <span className="text-xs text-slate-400">/ year</span>
               </div>
             </div>
           </div>
@@ -101,30 +101,30 @@ export function UpgradeModal({
             {PRO_BENEFITS.map((benefit) => (
               <li
                 key={benefit}
-                className="flex items-start gap-2.5 text-sm text-[#101828]"
+                className="flex items-start gap-2.5 text-sm text-slate-200"
               >
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#067647]" />
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                 <span>{benefit}</span>
               </li>
             ))}
           </ul>
 
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#E4E7EC] pt-5">
-            <div className="flex items-center gap-1.5 text-xs text-[#475467]">
-              <ShieldCheck className="h-4 w-4 text-[#067647]" />
+          <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-5">
+            <div className="flex items-center gap-1.5 text-xs text-slate-400">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
               <span>Billed securely via Polar.sh MoR</span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-md border border-[#E4E7EC] bg-white px-4 py-2 text-sm font-medium text-[#475467] transition hover:bg-[#F8F9FA]"
+                className="rounded-lg border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/[0.08]"
               >
                 Not now
               </button>
               <a
                 href={checkoutHref}
-                className="inline-flex items-center justify-center rounded-md bg-[#101828] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1D2939]"
+                className="inline-flex items-center justify-center rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
               >
                 Upgrade to Pro
               </a>

@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-canvas: #FAFAFB;
-  --color-surface: #FFFFFF;
-  --color-hairline: #EAECF0;
-  --color-ink: #101828;
-  --color-muted: #475467;
-  --color-emerald-accent: #067647;
-  --color-cobalt-accent: #175CD3;
-  --color-amber-accent: #B54708;
+  --color-canvas: #090B10;
+  --color-surface: #11151F;
+  --color-surface-elevated: #161C29;
+  --color-hairline: rgba(255, 255, 255, 0.08);
+  --color-ink: #F8FAFC;
+  --color-muted: #94A3B8;
+  --color-emerald-accent: #10B981;
+  --color-cobalt-accent: #38BDF8;
+  --color-amber-accent: #F59E0B;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -18,12 +19,13 @@
 @layer base {
   html,
   body {
-    background-color: #FAFAFB;
-    color: #101828;
+    background-color: #090B10;
+    color: #F8FAFC;
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    color-scheme: dark;
   }
 
   h1,
@@ -41,26 +43,32 @@
 }
 
 .surface-card {
-  background-color: #FFFFFF;
-  border: 1px solid #EAECF0;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  background-color: #11151F;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
 }
 
-.swiss-grid-bg {
+.obsidian-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(16, 24, 40, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(16, 24, 40, 0.035) 1px, transparent 1px);
-  background-size: 40px 40px;
+    radial-gradient(ellipse 70% 45% at 50% -10%, rgba(16, 185, 129, 0.14), transparent 70%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
 }
 
 @media print {
+  html,
   body {
     background: #ffffff !important;
+    color: #101828 !important;
+    color-scheme: light !important;
   }
   .no-print {
     display: none !important;
   }
   .print-only-sheet {
+    background: #ffffff !important;
+    color: #101828 !important;
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;

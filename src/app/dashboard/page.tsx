@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatDurationMinutes } from "@/lib/fx";
+import { FREE_LIMITS } from "@/lib/plans";
 import { WorldClockStrip } from "@/components/WorldClockStrip";
 import { ShiftTimerCard } from "@/components/ShiftTimerCard";
 import { RecentStandupsTable } from "@/components/RecentStandupsTable";
@@ -125,13 +126,12 @@ export default async function DashboardPage({
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[#101828]">
+          <h1 className="text-[22px] font-bold tracking-tight text-white">
             Good day, {firstName}
           </h1>
-          <p className="mt-1 text-sm text-[#667085]">
+          <p className="mt-1 text-sm text-slate-400">
             Log your shift, verify deliverables, and dispatch client standups
             automatically.
           </p>
@@ -139,7 +139,7 @@ export default async function DashboardPage({
 
         <Link
           href="/dashboard/clients"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-semibold text-[#344054] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition hover:bg-[#F9FAFB]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/[0.1]"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Client
@@ -147,8 +147,8 @@ export default async function DashboardPage({
       </div>
 
       {params.upgraded === "true" && (
-        <div className="flex items-center gap-2.5 rounded-lg border border-[#ABEFC6] bg-[#ECFDF3] px-4 py-3 text-sm font-medium text-[#067647]">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div className="flex items-center gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-300">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
           <span>
             ShiftPulse Pro is active. Unlimited clients, Google Drive
             auto-share, and BIR CSV exports are unlocked.
@@ -156,17 +156,16 @@ export default async function DashboardPage({
         </div>
       )}
 
-      {/* Guided Onboarding Banner when 0 clients */}
       {clients.length === 0 && (
-        <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-5">
+        <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-xl p-5">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#175CD3]">
+            <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
               Quick setup · 1 minute
             </div>
-            <h2 className="mt-1 text-sm font-bold text-[#101828]">
+            <h2 className="mt-1 text-sm font-bold text-white">
               Add your first international client to start tracking shifts
             </h2>
-            <p className="mt-0.5 text-xs text-[#667085]">
+            <p className="mt-0.5 text-xs text-slate-400">
               Enter their hourly rate, timezone, and email once. Every shift you
               complete will dispatch a verified proof-of-work report
               automatically.
@@ -174,7 +173,7 @@ export default async function DashboardPage({
           </div>
           <Link
             href="/dashboard/clients"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#101828] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1D2939]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
           >
             Add First Client
             <ArrowRight className="h-3.5 w-3.5" />
@@ -185,38 +184,38 @@ export default async function DashboardPage({
       {/* Executive KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="surface-card rounded-xl px-4 py-3.5">
-          <div className="text-[11px] font-medium text-[#667085]">
+          <div className="text-[11px] font-medium text-slate-400">
             Logged ({isPro ? "recent" : "14d"})
           </div>
-          <div className="mt-1 tabular-mono text-xl font-semibold text-[#101828]">
+          <div className="mt-1 tabular-mono text-xl font-semibold text-white">
             {formatDurationMinutes(totalMinutesLogged)}
           </div>
         </div>
         <div className="surface-card rounded-xl px-4 py-3.5">
-          <div className="text-[11px] font-medium text-[#667085]">
+          <div className="text-[11px] font-medium text-slate-400">
             Active clients
           </div>
-          <div className="mt-1 tabular-mono text-xl font-semibold text-[#101828]">
+          <div className="mt-1 tabular-mono text-xl font-semibold text-white">
             {clients.length}
             {!isPro && (
-              <span className="ml-1 text-xs font-normal text-[#98A2B3]">
-                / 1
+              <span className="ml-1 text-xs font-normal text-slate-500">
+                / {FREE_LIMITS.maxClients}
               </span>
             )}
           </div>
         </div>
         <div className="surface-card rounded-xl px-4 py-3.5">
-          <div className="text-[11px] font-medium text-[#667085]">
+          <div className="text-[11px] font-medium text-slate-400">
             Unbilled shifts
           </div>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="tabular-mono text-xl font-semibold text-[#101828]">
+            <span className="tabular-mono text-xl font-semibold text-white">
               {unbilledCount}
             </span>
             {unbilledCount > 0 && (
               <Link
                 href="/dashboard/earnings"
-                className="text-[11px] font-semibold text-[#175CD3] hover:underline"
+                className="text-[11px] font-semibold text-sky-400 hover:underline"
               >
                 Invoice →
               </Link>
@@ -224,22 +223,25 @@ export default async function DashboardPage({
           </div>
         </div>
         <div className="surface-card rounded-xl px-4 py-3.5">
-          <div className="text-[11px] font-medium text-[#667085]">
+          <div className="text-[11px] font-medium text-slate-400">
             Standups emailed
           </div>
-          <div className="mt-1 tabular-mono text-xl font-semibold text-[#067647]">
+          <div className="mt-1 tabular-mono text-xl font-semibold text-emerald-400">
             {dispatchedCount}
+            {!isPro && (
+              <span className="ml-1 text-xs font-normal text-slate-500">
+                / {FREE_LIMITS.maxStandupEmailsPerMonth}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
-      {/* World Clocks */}
       <WorldClockStrip
         homeTimezone={profile?.home_timezone || "Asia/Manila"}
         clients={clients}
       />
 
-      {/* Live Shift Timer & Auto-Dispatch */}
       <ShiftTimerCard
         clients={clients}
         activeShift={activeShift}
@@ -247,7 +249,6 @@ export default async function DashboardPage({
         googleDriveConnected={Boolean(profile?.google_drive_connected)}
       />
 
-      {/* Recent Dispatched Standups */}
       <RecentStandupsTable shifts={recentShifts} isPro={isPro} />
     </div>
   );

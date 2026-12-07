@@ -37,72 +37,72 @@ export function LandingInteractiveDemo() {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#EAECF0] bg-white shadow-[0_12px_32px_-8px_rgba(16,24,40,0.08),0_2px_6px_rgba(16,24,40,0.04)]">
-      {/* Understated Window Chrome */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] bg-[#FAFAFB] px-5 py-3">
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#11151F] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)]">
+      {/* Window Chrome */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0D1119] px-5 py-3">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#E4E7EC]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#E4E7EC]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#E4E7EC]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
           </div>
-          <span className="tabular-mono rounded border border-[#EAECF0] bg-white px-2.5 py-0.5 text-[11px] text-[#667085]">
-            shiftpulse / dashboard
+          <span className="tabular-mono rounded border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-slate-400">
+            shiftpulse.app / dashboard
           </span>
         </div>
 
-        <div className="flex items-center gap-4 text-[11px] text-[#475467]">
+        <div className="flex items-center gap-4 text-[11px] text-slate-400">
           <span className="tabular-mono">
-            Manila <strong className="text-[#101828]">21:30</strong>
+            Manila <strong className="text-slate-100">21:30</strong>
           </span>
-          <span className="text-[#D0D5DD]">|</span>
+          <span className="text-white/15">|</span>
           <span className="inline-flex items-center gap-1.5 tabular-mono">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#12B76A]" />
-            New York <strong className="text-[#101828]">09:30</strong>
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            New York <strong className="text-slate-100">09:30</strong>
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 divide-y divide-[#EAECF0] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-white/[0.08] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
         {/* Left: Timer + FX */}
         <div className="flex flex-col justify-between p-6 sm:p-7 lg:col-span-5">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#667085]">
+              <span className="text-xs font-medium text-slate-400">
                 Northstar Commerce LLC
               </span>
-              <span className="tabular-mono text-xs font-medium text-[#667085]">
+              <span className="tabular-mono text-xs font-medium text-slate-400">
                 $18.00 / hr
               </span>
             </div>
 
-            <div className="mt-4 tabular-mono text-4xl font-semibold tracking-tight text-[#101828] sm:text-[42px]">
+            <div className="mt-4 tabular-mono text-4xl font-semibold tracking-tight text-white sm:text-[44px]">
               {formatElapsedClock(seconds)}
             </div>
 
             <div className="mt-3 flex items-baseline gap-2.5">
-              <span className="tabular-mono text-base font-semibold text-[#067647]">
+              <span className="tabular-mono text-base font-semibold text-emerald-400">
                 ${usdValue.toFixed(2)} USD
               </span>
-              <span className="tabular-mono text-xs text-[#667085]">
+              <span className="tabular-mono text-xs text-slate-400">
                 ≈ ₱{phpValue.toLocaleString("en-PH", { maximumFractionDigits: 0 })} PHP
               </span>
             </div>
           </div>
 
-          <div className="mt-6 space-y-3 border-t border-[#EAECF0] pt-5">
-            <div className="space-y-1.5 text-[11px] text-[#475467]">
+          <div className="mt-6 space-y-3 border-t border-white/[0.08] pt-5">
+            <div className="space-y-1.5 text-[11px] text-slate-400">
               <div className="flex items-center gap-2">
-                <Mail className="h-3.5 w-3.5 text-[#667085]" />
+                <Mail className="h-3.5 w-3.5 text-emerald-400" />
                 <span>
                   Auto-sends standup to{" "}
-                  <strong className="font-medium text-[#101828]">
+                  <strong className="font-medium text-slate-200">
                     sarah@northstar.co
                   </strong>
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <FileText className="h-3.5 w-3.5 text-[#175CD3]" />
+                <FileText className="h-3.5 w-3.5 text-sky-400" />
                 <span>Shares Google Doc in ShiftPulse Reports</span>
               </div>
             </div>
@@ -110,10 +110,10 @@ export function LandingInteractiveDemo() {
             <button
               type="button"
               onClick={toggleDemoShift}
-              className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold text-white transition ${
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition ${
                 running
-                  ? "bg-[#101828] hover:bg-[#1D2939]"
-                  : "bg-[#067647] hover:bg-[#05603A]"
+                  ? "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                  : "bg-white text-slate-950 hover:bg-slate-200"
               }`}
             >
               {running ? (
@@ -132,12 +132,12 @@ export function LandingInteractiveDemo() {
         </div>
 
         {/* Right: Deliverables & Dispatch Output */}
-        <div className="bg-[#FAFAFB]/50 p-6 sm:p-7 lg:col-span-7">
+        <div className="bg-[#0D1119]/60 p-6 sm:p-7 lg:col-span-7">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#344054]">
+            <span className="text-xs font-semibold text-slate-200">
               Verified deliverables
             </span>
-            <span className="tabular-mono text-[11px] text-[#667085]">
+            <span className="tabular-mono text-[11px] text-slate-400">
               {checked.filter(Boolean).length} of {DEMO_TASKS.length} completed
             </span>
           </div>
@@ -145,7 +145,7 @@ export function LandingInteractiveDemo() {
           <ul className="mt-3.5 space-y-2">
             {DEMO_TASKS.map((task, idx) => (
               <li key={task}>
-                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#EAECF0] bg-white px-3.5 py-2.5 text-[13px] text-[#101828] shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-white/[0.08] bg-[#141A26] px-3.5 py-2.5 text-[13px] text-slate-100 transition hover:border-white/15">
                   <input
                     type="checkbox"
                     checked={checked[idx]}
@@ -154,9 +154,9 @@ export function LandingInteractiveDemo() {
                         prev.map((v, i) => (i === idx ? !v : v))
                       )
                     }
-                    className="mt-0.5 h-4 w-4 accent-[#101828]"
+                    className="mt-0.5 h-4 w-4 accent-emerald-500"
                   />
-                  <span className={checked[idx] ? "" : "text-[#667085]"}>
+                  <span className={checked[idx] ? "" : "text-slate-500"}>
                     {task}
                   </span>
                 </label>
@@ -165,12 +165,12 @@ export function LandingInteractiveDemo() {
           </ul>
 
           {dispatched ? (
-            <div className="mt-4 rounded-lg border border-[#ABEFC6] bg-[#ECFDF3] p-4 text-xs text-[#067647]">
-              <div className="flex items-center gap-2 font-semibold">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-300">
+              <div className="flex items-center gap-2 font-semibold text-emerald-200">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                 Standup delivered to sarah@northstar.co
               </div>
-              <p className="mt-1 leading-relaxed text-[#067647]/90">
+              <p className="mt-1 leading-relaxed text-emerald-200/80">
                 Client received the verified summary, public{" "}
                 <span className="tabular-mono font-medium underline">
                   /standup/8f3a
@@ -179,10 +179,11 @@ export function LandingInteractiveDemo() {
               </p>
             </div>
           ) : (
-            <div className="mt-4 flex items-center gap-2 rounded-lg border border-[#EAECF0] bg-white px-3.5 py-2.5 text-xs text-[#667085]">
-              <Check className="h-3.5 w-3.5 text-[#067647]" />
+            <div className="mt-4 flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3.5 py-2.5 text-xs text-slate-400">
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
               <span>
-                Click <strong className="font-medium text-[#101828]">End shift</strong>{" "}
+                Click{" "}
+                <strong className="font-medium text-slate-200">End shift</strong>{" "}
                 on the left to simulate the automated client email &amp; Drive share.
               </span>
             </div>

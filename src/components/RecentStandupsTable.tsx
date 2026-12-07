@@ -66,21 +66,21 @@ export function RecentStandupsTable({
   }
 
   return (
-    <section className="rounded-lg border border-[#E4E7EC] bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E7EC] px-6 py-4">
+    <section className="surface-card overflow-hidden rounded-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-6 py-4">
         <div>
-          <h2 className="text-base font-bold text-[#101828]">
+          <h2 className="text-sm font-bold text-white">
             Recent Proof-of-Work Standups
           </h2>
-          <p className="text-xs text-[#475467]">
+          <p className="text-xs text-slate-400">
             {isPro
               ? "Full archive of verified client standup dispatches."
-              : "Showing your last 14 days of standups (Free tier)."}
+              : "Showing your last 14 days of standups (Starter plan)."}
           </p>
         </div>
         <Link
           href="/dashboard/earnings"
-          className="text-xs font-semibold text-[#175CD3] hover:underline"
+          className="text-xs font-semibold text-sky-400 hover:underline"
         >
           View Unbilled &amp; Invoices →
         </Link>
@@ -88,10 +88,10 @@ export function RecentStandupsTable({
 
       {statusMessage && (
         <div
-          className={`mx-6 mt-4 rounded-md border px-3.5 py-2 text-xs font-medium ${
+          className={`mx-6 mt-4 rounded-lg border px-3.5 py-2 text-xs font-medium ${
             statusMessage.type === "success"
-              ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
-              : "border-red-200 bg-red-50 text-red-700"
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+              : "border-red-500/30 bg-red-500/10 text-red-300"
           }`}
         >
           {statusMessage.text}
@@ -99,26 +99,26 @@ export function RecentStandupsTable({
       )}
 
       {shifts.length === 0 ? (
-        <div className="px-6 py-10 text-center text-sm text-[#475467]">
-          No completed shifts yet. Start a shift above and click{" "}
-          <span className="font-semibold text-[#101828]">
-            End Shift &amp; Send Report
+        <div className="px-6 py-10 text-center text-sm text-slate-400">
+          No completed shifts yet. Clock in above and click{" "}
+          <span className="font-semibold text-white">
+            End shift &amp; send standup
           </span>{" "}
-          to generate your first verified boss standup.
+          to generate your first verified client report.
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E4E7EC] bg-[#F8F9FA] text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
+              <tr className="border-b border-white/[0.08] bg-[#0D1119] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 <th className="px-6 py-3">Date &amp; Client</th>
                 <th className="px-4 py-3">Duration</th>
                 <th className="px-4 py-3">Billable</th>
-                <th className="px-4 py-3">Boss Delivery</th>
+                <th className="px-4 py-3">Delivery</th>
                 <th className="px-6 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E7EC]">
+            <tbody className="divide-y divide-white/[0.06]">
               {shifts.map((shift) => {
                 const client = shift.clients;
                 const billable = client
@@ -127,12 +127,12 @@ export function RecentStandupsTable({
                 const currency = client?.billing_currency ?? "USD";
 
                 return (
-                  <tr key={shift.id} className="hover:bg-[#F8F9FA]/60">
+                  <tr key={shift.id} className="hover:bg-white/[0.02]">
                     <td className="px-6 py-3.5">
-                      <div className="font-semibold text-[#101828]">
+                      <div className="font-semibold text-white">
                         {client?.company_name || client?.client_name || "Client"}
                       </div>
-                      <div className="text-xs text-[#475467]">
+                      <div className="text-xs text-slate-400">
                         {new Date(shift.started_at).toLocaleDateString("en-US", {
                           month: "short",
                           day: "numeric",
@@ -143,27 +143,27 @@ export function RecentStandupsTable({
                       </div>
                     </td>
 
-                    <td className="tabular-mono px-4 py-3.5 font-medium text-[#101828]">
+                    <td className="tabular-mono px-4 py-3.5 font-medium text-slate-200">
                       {formatDurationMinutes(shift.duration_minutes)}
                     </td>
 
-                    <td className="tabular-mono px-4 py-3.5 font-semibold text-[#067647]">
+                    <td className="tabular-mono px-4 py-3.5 font-semibold text-emerald-400">
                       {formatCurrency(billable, currency)}
                     </td>
 
                     <td className="px-4 py-3.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {shift.email_delivery_status === "sent" ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#ABEFC6] bg-[#ECFDF3] px-2 py-0.5 text-[11px] font-semibold text-[#067647]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
                             <Mail className="h-3 w-3" />
                             Sent
                           </span>
                         ) : shift.email_delivery_status === "failed" ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-300">
                             Failed
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#E4E7EC] bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium text-[#475467]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-slate-400">
                             {shift.email_delivery_status}
                           </span>
                         )}
@@ -173,7 +173,7 @@ export function RecentStandupsTable({
                             href={shift.drive_file_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-[#B2DDFF] bg-[#EFF8FF] px-2 py-0.5 text-[11px] font-semibold text-[#175CD3] hover:underline"
+                            className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300 hover:underline"
                           >
                             <FileText className="h-3 w-3" />
                             Drive
@@ -187,11 +187,11 @@ export function RecentStandupsTable({
                         <button
                           type="button"
                           onClick={() => copyStandupLink(shift)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1 text-xs font-medium text-[#101828] hover:bg-[#F8F9FA]"
+                          className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-white/[0.1]"
                         >
                           {copiedId === shift.id ? (
                             <>
-                              <Check className="h-3 w-3 text-[#067647]" />
+                              <Check className="h-3 w-3 text-emerald-400" />
                               Copied
                             </>
                           ) : (
@@ -205,7 +205,7 @@ export function RecentStandupsTable({
                         <Link
                           href={`/standup/${shift.public_standup_token}`}
                           target="_blank"
-                          className="inline-flex items-center rounded-md border border-[#E4E7EC] bg-white p-1.5 text-[#475467] hover:bg-[#F8F9FA] hover:text-[#101828]"
+                          className="inline-flex items-center rounded-md border border-white/10 bg-white/[0.04] p-1.5 text-slate-300 hover:bg-white/[0.1] hover:text-white"
                           title="Open public standup"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -218,7 +218,7 @@ export function RecentStandupsTable({
                             onClick={() =>
                               handleResend(shift.id, client.contact_email)
                             }
-                            className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1 text-xs font-medium text-[#475467] hover:bg-[#F8F9FA] hover:text-[#101828] disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
                             title={`Resend email to ${client.contact_email}`}
                           >
                             <RefreshCw

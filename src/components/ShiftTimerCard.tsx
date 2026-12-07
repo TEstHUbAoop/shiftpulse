@@ -21,6 +21,7 @@ import {
   type EndShiftDispatchResult,
 } from "@/actions/shifts";
 import { formatCurrency, formatDurationMinutes, formatElapsedClock } from "@/lib/fx";
+import { UpgradeModal } from "@/components/UpgradeModal";
 import type { Client, CompletedTask, ShiftWithClient } from "@/types/database";
 
 interface ShiftTimerCardProps {
@@ -58,6 +59,8 @@ export function ShiftTimerCard({
   } | null>(null);
   const [dispatchResult, setDispatchResult] =
     useState<EndShiftDispatchResult | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<string | undefined>();
   const [copiedKey, setCopiedKey] = useState<"url" | "slack" | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -124,10 +127,15 @@ export function ShiftTimerCard({
     startTransition(async () => {
       const res = await startShift({ clientId: selectedClientId });
       if (!res.success || !res.data) {
-        setFeedback({
-          type: "error",
-          message: res.error ?? "Unable to start shift.",
-        });
+        if (res.requiresUpgrade) {
+          setUpgradeReason(res.error);
+          setUpgradeOpen(true);
+        } else {
+          setFeedback({
+            type: "error",
+            message: res.error ?? "Unable to start shift.",
+          });
+        }
         return;
       }
 
@@ -150,7 +158,7 @@ export function ShiftTimerCard({
       });
       setFeedback({
         type: "success",
-        message: "Shift timer started and persisted.",
+        message: "Shift timer started and saved server-side.",
       });
     });
   }
@@ -220,29 +228,28 @@ export function ShiftTimerCard({
   return (
     <>
       <section className="surface-card overflow-hidden rounded-xl">
-        {/* Top Session Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-4">
           <div className="flex items-center gap-2.5">
             <span
               className={`h-2 w-2 rounded-full ${
-                activeShift ? "animate-pulse bg-[#12B76A]" : "bg-[#D0D5DD]"
+                activeShift ? "animate-pulse bg-emerald-400" : "bg-slate-600"
               }`}
             />
-            <h2 className="text-sm font-semibold text-[#101828]">
+            <h2 className="text-sm font-semibold text-white">
               {activeShift ? "Shift in progress" : "Shift timer"}
             </h2>
           </div>
 
           {selectedClient && (
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475467]">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#EAECF0] bg-[#FAFAFB] px-2.5 py-1">
-                <Mail className="h-3 w-3 text-[#667085]" />
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1">
+                <Mail className="h-3 w-3 text-emerald-400" />
                 {selectedClient.auto_email_standup
                   ? `Emails ${selectedClient.contact_email}`
                   : "Auto-email off"}
               </span>
               {willAutoDrive && (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#D1E9FF] bg-[#EFF8FF] px-2.5 py-1 font-medium text-[#175CD3]">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 font-medium text-sky-300">
                   <FileText className="h-3 w-3" />
                   Google Doc share on
                 </span>
@@ -256,8 +263,8 @@ export function ShiftTimerCard({
             <div
               className={`mb-5 rounded-lg border px-4 py-2.5 text-xs font-medium ${
                 feedback.type === "error"
-                  ? "border-red-200 bg-red-50 text-red-700"
-                  : "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
+                  ? "border-red-500/30 bg-red-500/10 text-red-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
               }`}
             >
               {feedback.message}
@@ -265,7 +272,7 @@ export function ShiftTimerCard({
           )}
 
           {/* Clock + Primary Control Strip */}
-          <div className="flex flex-col justify-between gap-6 rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-5 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-6 rounded-xl border border-white/[0.08] bg-[#0D1119] p-5 sm:flex-row sm:items-center">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
                 <select
@@ -274,13 +281,13 @@ export function ShiftTimerCard({
                   value={activeShift?.client_id || selectedClientId}
                   disabled={Boolean(activeShift) || clients.length === 0}
                   onChange={(e) => setSelectedClientId(e.target.value)}
-                  className="rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-semibold text-[#101828] shadow-[0_1px_2px_rgba(16,24,40,0.04)] outline-none focus:border-[#101828] disabled:bg-[#F2F4F7] disabled:text-[#667085]"
+                  className="rounded-lg border border-white/15 bg-[#151B28] px-3 py-1.5 text-xs font-semibold text-white outline-none focus:border-emerald-400 disabled:opacity-60"
                 >
                   {clients.length === 0 ? (
                     <option value="">No clients configured</option>
                   ) : (
                     clients.map((c) => (
-                      <option key={c.id} value={c.id}>
+                      <option key={c.id} value={c.id} className="bg-[#11151F]">
                         {c.company_name
                           ? `${c.company_name} · ${c.client_name}`
                           : c.client_name}{" "}
@@ -292,7 +299,7 @@ export function ShiftTimerCard({
                 </select>
 
                 {selectedClient && activeShift && (
-                  <span className="tabular-mono text-xs font-semibold text-[#067647]">
+                  <span className="tabular-mono text-xs font-semibold text-emerald-400">
                     {formatCurrency(
                       liveBillable,
                       selectedClient.billing_currency
@@ -302,14 +309,14 @@ export function ShiftTimerCard({
                 )}
               </div>
 
-              <div className="tabular-mono text-4xl font-semibold tracking-tight text-[#101828] sm:text-5xl">
+              <div className="tabular-mono text-4xl font-semibold tracking-tight text-white sm:text-5xl">
                 {formatElapsedClock(elapsedSeconds)}
               </div>
 
-              <div className="text-xs text-[#667085]">
+              <div className="text-xs text-slate-400">
                 {activeShift
                   ? `Started ${new Date(activeShift.started_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · Safe to close or refresh tab`
-                  : "Session timestamps are saved server-side when you clock in."}
+                  : "Session timestamps persist server-side — no background app required."}
               </div>
             </div>
 
@@ -319,7 +326,7 @@ export function ShiftTimerCard({
                   type="button"
                   onClick={handleStartShift}
                   disabled={isPending || clients.length === 0}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#101828] px-5 py-3 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.12)] transition hover:bg-[#1D2939] disabled:opacity-40 sm:w-auto"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40 sm:w-auto"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   {isPending ? "Starting..." : "Clock in"}
@@ -329,7 +336,7 @@ export function ShiftTimerCard({
                   type="button"
                   onClick={handleEndShift}
                   disabled={isPending}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#067647] px-5 py-3 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.12)] transition hover:bg-[#05603A] disabled:opacity-40 sm:w-auto"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-slate-200 disabled:opacity-40 sm:w-auto"
                 >
                   <Square className="h-3.5 w-3.5 fill-current" />
                   {isPending ? "Sending standup..." : "End shift & send standup"}
@@ -342,10 +349,10 @@ export function ShiftTimerCard({
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div>
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-[#344054]">
+                <h3 className="text-xs font-semibold text-slate-200">
                   Completed deliverables
                 </h3>
-                <span className="tabular-mono text-[11px] text-[#667085]">
+                <span className="tabular-mono text-[11px] text-slate-400">
                   {tasks.filter((t) => t.done).length} checked
                 </span>
               </div>
@@ -356,11 +363,11 @@ export function ShiftTimerCard({
                   value={newTaskLabel}
                   onChange={(e) => setNewTaskLabel(e.target.value)}
                   placeholder="Add a deliverable and press Enter..."
-                  className="flex-1 rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-sm text-[#101828] placeholder:text-[#98A2B3] outline-none focus:border-[#101828]"
+                  className="flex-1 rounded-lg border border-white/10 bg-[#0D1119] px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-xs font-semibold text-[#344054] transition hover:bg-[#F9FAFB]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.1]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add
@@ -368,7 +375,7 @@ export function ShiftTimerCard({
               </form>
 
               {tasks.length === 0 ? (
-                <div className="mt-3 rounded-lg border border-dashed border-[#D0D5DD] px-4 py-5 text-center text-xs text-[#667085]">
+                <div className="mt-3 rounded-lg border border-dashed border-white/10 px-4 py-5 text-center text-xs text-slate-500">
                   Log tasks as you finish them so your client gets a crisp
                   summary on clock-out.
                 </div>
@@ -377,18 +384,18 @@ export function ShiftTimerCard({
                   {tasks.map((task) => (
                     <li
                       key={task.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-[#EAECF0] bg-white px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#0D1119] px-3 py-2"
                     >
-                      <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm text-[#101828]">
+                      <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm text-slate-100">
                         <input
                           type="checkbox"
                           checked={task.done}
                           onChange={() => toggleTask(task.id)}
-                          className="h-4 w-4 rounded border-[#D0D5DD] accent-[#101828]"
+                          className="h-4 w-4 rounded accent-emerald-500"
                         />
                         <span
                           className={
-                            task.done ? "text-[#101828]" : "text-[#667085]"
+                            task.done ? "text-slate-100" : "text-slate-500"
                           }
                         >
                           {task.label}
@@ -397,7 +404,7 @@ export function ShiftTimerCard({
                       <button
                         type="button"
                         onClick={() => removeTask(task.id)}
-                        className="rounded p-1 text-[#98A2B3] transition hover:bg-[#F9FAFB] hover:text-red-600"
+                        className="rounded p-1 text-slate-500 transition hover:bg-white/[0.06] hover:text-red-400"
                         aria-label="Remove deliverable"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -411,7 +418,7 @@ export function ShiftTimerCard({
             <div>
               <label
                 htmlFor="handoff-note"
-                className="block text-xs font-semibold text-[#344054]"
+                className="block text-xs font-semibold text-slate-200"
               >
                 Handoff note &amp; next-shift priorities
               </label>
@@ -421,7 +428,7 @@ export function ShiftTimerCard({
                 value={handoffNote}
                 onChange={(e) => setHandoffNote(e.target.value)}
                 placeholder="Note anything waiting on client review, links to PRs/docs, or priorities for tomorrow..."
-                className="mt-2.5 w-full rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2.5 text-sm text-[#101828] placeholder:text-[#98A2B3] outline-none focus:border-[#101828]"
+                className="mt-2.5 w-full rounded-lg border border-white/10 bg-[#0D1119] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400"
               />
             </div>
           </div>
@@ -431,29 +438,29 @@ export function ShiftTimerCard({
       {/* Dispatch Confirmation Modal */}
       {dispatchResult && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#101828]/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dispatch-modal-title"
         >
-          <div className="w-full max-w-lg rounded-xl border border-[#EAECF0] bg-white shadow-2xl">
-            <div className="flex items-start justify-between border-b border-[#EAECF0] px-6 py-4">
+          <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#11151F] shadow-2xl">
+            <div className="flex items-start justify-between border-b border-white/[0.08] px-6 py-4">
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="h-5 w-5 text-[#067647]" />
+                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                 <div>
                   <h3
                     id="dispatch-modal-title"
-                    className="text-sm font-bold text-[#101828]"
+                    className="text-sm font-bold text-white"
                   >
                     Shift recorded &amp; standup dispatched
                   </h3>
-                  <p className="text-xs text-[#667085]">
+                  <p className="text-xs text-slate-400">
                     {dispatchResult.companyName || dispatchResult.clientName} ·{" "}
-                    <span className="tabular-mono font-semibold text-[#101828]">
+                    <span className="tabular-mono font-semibold text-white">
                       {formatDurationMinutes(dispatchResult.durationMinutes)}
                     </span>{" "}
                     ·{" "}
-                    <span className="tabular-mono font-semibold text-[#067647]">
+                    <span className="tabular-mono font-semibold text-emerald-400">
                       {formatCurrency(
                         dispatchResult.billableAmount,
                         dispatchResult.billingCurrency
@@ -465,7 +472,7 @@ export function ShiftTimerCard({
               <button
                 type="button"
                 onClick={() => setDispatchResult(null)}
-                className="rounded-md p-1 text-[#667085] hover:bg-[#F2F4F7]"
+                className="rounded-md p-1 text-slate-400 hover:bg-white/[0.06]"
                 aria-label="Close confirmation"
               >
                 <X className="h-4 w-4" />
@@ -473,33 +480,33 @@ export function ShiftTimerCard({
             </div>
 
             <div className="space-y-4 px-6 py-5">
-              <div className="rounded-lg border border-[#EAECF0] bg-[#FAFAFB] p-3.5 text-xs">
+              <div className="rounded-lg border border-white/[0.08] bg-[#0D1119] p-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 font-semibold text-[#101828]">
-                    <Send className="h-3.5 w-3.5 text-[#067647]" />
+                  <span className="flex items-center gap-2 font-semibold text-white">
+                    <Send className="h-3.5 w-3.5 text-emerald-400" />
                     Client email delivery
                   </span>
                   {dispatchResult.emailDeliveryStatus === "sent" ? (
-                    <span className="font-semibold text-[#067647]">
+                    <span className="font-semibold text-emerald-400">
                       Sent to {dispatchResult.bossEmail}
                     </span>
                   ) : dispatchResult.emailDeliveryStatus === "skipped" ? (
-                    <span className="text-[#667085]">Skipped</span>
+                    <span className="text-slate-400">Skipped</span>
                   ) : (
-                    <span className="font-semibold text-[#B54708]">
+                    <span className="font-semibold text-amber-400">
                       Delivery failed
                     </span>
                   )}
                 </div>
                 {dispatchResult.emailError && (
-                  <p className="mt-1.5 text-[#667085]">
+                  <p className="mt-1.5 text-slate-400">
                     {dispatchResult.emailError}
                   </p>
                 )}
               </div>
 
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Public verification link
                 </div>
                 <div className="mt-1.5 flex items-center gap-2">
@@ -507,18 +514,18 @@ export function ShiftTimerCard({
                     type="text"
                     readOnly
                     value={dispatchResult.publicStandupUrl}
-                    className="tabular-mono flex-1 rounded-lg border border-[#EAECF0] bg-[#FAFAFB] px-3 py-2 text-xs text-[#101828]"
+                    className="tabular-mono flex-1 rounded-lg border border-white/10 bg-[#0D1119] px-3 py-2 text-xs text-slate-200"
                   />
                   <button
                     type="button"
                     onClick={() =>
                       copyToClipboard(dispatchResult.publicStandupUrl, "url")
                     }
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-xs font-semibold text-[#344054] hover:bg-[#F9FAFB]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-white hover:bg-white/[0.1]"
                   >
                     {copiedKey === "url" ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-[#067647]" />
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
                         Copied
                       </>
                     ) : (
@@ -532,7 +539,7 @@ export function ShiftTimerCard({
                     href={dispatchResult.publicStandupUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center justify-center rounded-lg border border-[#D0D5DD] bg-white p-2 text-[#475467] hover:bg-[#F9FAFB]"
+                    className="inline-flex items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] p-2 text-slate-300 hover:bg-white/[0.1]"
                     aria-label="Open standup link"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -541,7 +548,7 @@ export function ShiftTimerCard({
               </div>
 
               {dispatchResult.driveFileUrl && (
-                <div className="flex items-center justify-between rounded-lg border border-[#D1E9FF] bg-[#EFF8FF] px-3.5 py-2.5 text-xs text-[#175CD3]">
+                <div className="flex items-center justify-between rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-300">
                   <span className="font-medium">
                     Google Doc shared with {dispatchResult.bossEmail}
                   </span>
@@ -557,17 +564,17 @@ export function ShiftTimerCard({
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-3 border-t border-[#EAECF0] pt-4">
+              <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
                 <button
                   type="button"
                   onClick={() =>
                     copyToClipboard(buildSlackSummary(dispatchResult), "slack")
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-semibold text-[#344054] hover:bg-[#F9FAFB]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/[0.1]"
                 >
                   {copiedKey === "slack" ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[#067647]" />
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
                       Copied Slack summary
                     </>
                   ) : (
@@ -581,7 +588,7 @@ export function ShiftTimerCard({
                 <button
                   type="button"
                   onClick={() => setDispatchResult(null)}
-                  className="rounded-lg bg-[#101828] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D2939]"
+                  className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
                 >
                   Done
                 </button>
@@ -590,6 +597,12 @@ export function ShiftTimerCard({
           </div>
         </div>
       )}
+
+      <UpgradeModal
+        open={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+        reason={upgradeReason}
+      />
     </>
   );
 }
