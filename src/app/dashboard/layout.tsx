@@ -24,16 +24,18 @@ export default async function DashboardLayout({
     .single();
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[#FAFAFB]">
       <DashboardNav
         userEmail={user.email ?? ""}
         fullName={profile?.full_name ?? null}
         planTier={profile?.plan_tier === "pro" ? "pro" : "free"}
         proProductId={getProProductId()}
       />
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
-        {children}
-      </main>
+      <div className="lg:pl-60">
+        <main className="mx-auto max-w-5xl px-4 py-7 sm:px-8 lg:py-9">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

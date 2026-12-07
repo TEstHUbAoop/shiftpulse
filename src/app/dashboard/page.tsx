@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, Plus } from "lucide-react";
+import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatDurationMinutes } from "@/lib/fx";
 import { WorldClockStrip } from "@/components/WorldClockStrip";
 import { ShiftTimerCard } from "@/components/ShiftTimerCard";
 import { RecentStandupsTable } from "@/components/RecentStandupsTable";
@@ -39,7 +40,6 @@ export default async function DashboardPage({
 
   const clients = (clientsData ?? []) as Client[];
 
-  // Fetch currently running shift (ended_at IS NULL)
   const { data: activeShiftRaw } = await supabase
     .from("shifts")
     .select(
@@ -73,7 +73,6 @@ export default async function DashboardPage({
       } as ShiftWithClient)
     : null;
 
-  // Fetch recent completed shifts (14-day window on Free tier, unlimited on Pro)
   let recentQuery = supabase
     .from("shifts")
     .select(
@@ -110,24 +109,40 @@ export default async function DashboardPage({
     clients: Array.isArray(row.clients) ? row.clients[0] ?? null : row.clients,
   })) as ShiftWithClient[];
 
+  const totalMinutesLogged = recentShifts.reduce(
+    (sum, s) => sum + (s.duration_minutes || 0),
+    0
+  );
+  const unbilledCount = recentShifts.filter((s) => !s.is_invoiced).length;
+  const dispatchedCount = recentShifts.filter(
+    (s) => s.email_delivery_status === "sent"
+  ).length;
+
+  const firstName =
+    profile?.full_name?.trim().split(/\s+/)[0] ||
+    user.email?.split("@")[0] ||
+    "there";
+
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Page Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#101828]">Command Center</h1>
-          <p className="mt-1 text-sm text-[#475467]">
-            Track live cross-border shifts and automatically dispatch verified
-            Proof-of-Work standups to your clients.
+          <h1 className="text-[22px] font-bold tracking-tight text-[#101828]">
+            Good day, {firstName}
+          </h1>
+          <p className="mt-1 text-sm text-[#667085]">
+            Log your shift, verify deliverables, and dispatch client standups
+            automatically.
           </p>
         </div>
 
         <Link
           href="/dashboard/clients"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#101828] transition hover:bg-[#F8F9FA]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-semibold text-[#344054] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition hover:bg-[#F9FAFB]"
         >
           <Plus className="h-3.5 w-3.5" />
-          Manage Clients ({clients.length})
+          Add Client
         </Link>
       </div>
 
@@ -135,11 +150,88 @@ export default async function DashboardPage({
         <div className="flex items-center gap-2.5 rounded-lg border border-[#ABEFC6] bg-[#ECFDF3] px-4 py-3 text-sm font-medium text-[#067647]">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
-            Welcome to ShiftPulse Pro! Unlimited clients, Google Drive
-            auto-share, and BIR CSV exports are now unlocked.
+            ShiftPulse Pro is active. Unlimited clients, Google Drive
+            auto-share, and BIR CSV exports are unlocked.
           </span>
         </div>
       )}
+
+      {/* Guided Onboarding Banner when 0 clients */}
+      {clients.length === 0 && (
+        <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-5">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#175CD3]">
+              Quick setup · 1 minute
+            </div>
+            <h2 className="mt-1 text-sm font-bold text-[#101828]">
+              Add your first international client to start tracking shifts
+            </h2>
+            <p className="mt-0.5 text-xs text-[#667085]">
+              Enter their hourly rate, timezone, and email once. Every shift you
+              complete will dispatch a verified proof-of-work report
+              automatically.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/clients"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#101828] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1D2939]"
+          >
+            Add First Client
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
+
+      {/* Executive KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="surface-card rounded-xl px-4 py-3.5">
+          <div className="text-[11px] font-medium text-[#667085]">
+            Logged ({isPro ? "recent" : "14d"})
+          </div>
+          <div className="mt-1 tabular-mono text-xl font-semibold text-[#101828]">
+            {formatDurationMinutes(totalMinutesLogged)}
+          </div>
+        </div>
+        <div className="surface-card rounded-xl px-4 py-3.5">
+          <div className="text-[11px] font-medium text-[#667085]">
+            Active clients
+          </div>
+          <div className="mt-1 tabular-mono text-xl font-semibold text-[#101828]">
+            {clients.length}
+            {!isPro && (
+              <span className="ml-1 text-xs font-normal text-[#98A2B3]">
+                / 1
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="surface-card rounded-xl px-4 py-3.5">
+          <div className="text-[11px] font-medium text-[#667085]">
+            Unbilled shifts
+          </div>
+          <div className="mt-1 flex items-baseline justify-between">
+            <span className="tabular-mono text-xl font-semibold text-[#101828]">
+              {unbilledCount}
+            </span>
+            {unbilledCount > 0 && (
+              <Link
+                href="/dashboard/earnings"
+                className="text-[11px] font-semibold text-[#175CD3] hover:underline"
+              >
+                Invoice →
+              </Link>
+            )}
+          </div>
+        </div>
+        <div className="surface-card rounded-xl px-4 py-3.5">
+          <div className="text-[11px] font-medium text-[#667085]">
+            Standups emailed
+          </div>
+          <div className="mt-1 tabular-mono text-xl font-semibold text-[#067647]">
+            {dispatchedCount}
+          </div>
+        </div>
+      </div>
 
       {/* World Clocks */}
       <WorldClockStrip

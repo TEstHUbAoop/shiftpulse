@@ -46,13 +46,7 @@ export function ShiftTimerCard({
   const [tasks, setTasks] = useState<CompletedTask[]>(
     initialActiveShift?.completed_tasks?.length
       ? initialActiveShift.completed_tasks
-      : [
-          {
-            id: "task-1",
-            label: "Cleared priority inbox & client Slack threads",
-            done: true,
-          },
-        ]
+      : []
   );
   const [newTaskLabel, setNewTaskLabel] = useState("");
   const [handoffNote, setHandoffNote] = useState(
@@ -156,7 +150,7 @@ export function ShiftTimerCard({
       });
       setFeedback({
         type: "success",
-        message: "Shift timer started and persisted to your ledger.",
+        message: "Shift timer started and persisted.",
       });
     });
   }
@@ -182,6 +176,7 @@ export function ShiftTimerCard({
 
       setDispatchResult(res.data);
       setActiveShift(null);
+      setTasks([]);
       setHandoffNote("");
     });
   }
@@ -194,7 +189,7 @@ export function ShiftTimerCard({
     } catch {
       setFeedback({
         type: "error",
-        message: "Clipboard permission blocked by browser.",
+        message: "Clipboard access was blocked by the browser.",
       });
     }
   }
@@ -202,17 +197,17 @@ export function ShiftTimerCard({
   function buildSlackSummary(res: EndShiftDispatchResult): string {
     const done = res.completedTasks.filter((t) => t.done);
     const lines = [
-      `*ShiftPulse Standup — ${res.companyName || res.clientName}*`,
+      `*Shift Standup — ${res.companyName || res.clientName}*`,
       `• Duration: \`${formatDurationMinutes(res.durationMinutes)}\` (${formatCurrency(res.billableAmount, res.billingCurrency)})`,
-      `*Completed Deliverables:*`,
+      `*Deliverables:*`,
       ...(done.length > 0
-        ? done.map((t) => `  ✓ ${t.label}`)
-        : ["  ✓ Completed scheduled shift deliverables"]),
+        ? done.map((t) => `  • ${t.label}`)
+        : ["  • Completed scheduled shift deliverables"]),
     ];
     if (res.handoffNote.trim()) {
-      lines.push(`*Handoff / Blockers:* ${res.handoffNote.trim()}`);
+      lines.push(`*Handoff:* ${res.handoffNote.trim()}`);
     }
-    lines.push(`*Verified Report:* ${res.publicStandupUrl}`);
+    lines.push(`*Report:* ${res.publicStandupUrl}`);
     if (res.driveFileUrl) {
       lines.push(`*Google Doc:* ${res.driveFileUrl}`);
     }
@@ -224,31 +219,42 @@ export function ShiftTimerCard({
 
   return (
     <>
-      <section className="rounded-lg border border-[#E4E7EC] bg-white">
-        {/* Card Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E7EC] px-6 py-4">
+      <section className="surface-card overflow-hidden rounded-xl">
+        {/* Top Session Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] px-6 py-4">
           <div className="flex items-center gap-2.5">
             <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                activeShift ? "animate-pulse bg-[#067647]" : "bg-[#D0D5DD]"
+              className={`h-2 w-2 rounded-full ${
+                activeShift ? "animate-pulse bg-[#12B76A]" : "bg-[#D0D5DD]"
               }`}
             />
-            <h2 className="text-base font-bold text-[#101828]">
-              {activeShift ? "Active Shift Session" : "Start Verified Shift"}
+            <h2 className="text-sm font-semibold text-[#101828]">
+              {activeShift ? "Shift in progress" : "Shift timer"}
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="rounded-md border border-[#E4E7EC] bg-[#F8F9FA] px-2.5 py-1 text-xs font-medium text-[#475467]">
-              Zero Spyware · Async Proof-of-Work
-            </span>
-          </div>
+          {selectedClient && (
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475467]">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#EAECF0] bg-[#FAFAFB] px-2.5 py-1">
+                <Mail className="h-3 w-3 text-[#667085]" />
+                {selectedClient.auto_email_standup
+                  ? `Emails ${selectedClient.contact_email}`
+                  : "Auto-email off"}
+              </span>
+              {willAutoDrive && (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#D1E9FF] bg-[#EFF8FF] px-2.5 py-1 font-medium text-[#175CD3]">
+                  <FileText className="h-3 w-3" />
+                  Google Doc share on
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="p-6">
           {feedback && (
             <div
-              className={`mb-5 rounded-md border px-4 py-2.5 text-sm ${
+              className={`mb-5 rounded-lg border px-4 py-2.5 text-xs font-medium ${
                 feedback.type === "error"
                   ? "border-red-200 bg-red-50 text-red-700"
                   : "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
@@ -258,131 +264,90 @@ export function ShiftTimerCard({
             </div>
           )}
 
-          {/* Top Row: Client Selector + Live Monospace Timer */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <label
-                htmlFor="shift-client-select"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#475467]"
-              >
-                Client Account
-              </label>
-              <select
-                id="shift-client-select"
-                value={activeShift?.client_id || selectedClientId}
-                disabled={Boolean(activeShift) || clients.length === 0}
-                onChange={(e) => setSelectedClientId(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#E4E7EC] bg-white px-3 py-2.5 text-sm font-medium text-[#101828] outline-none focus:border-[#101828] disabled:bg-[#F8F9FA] disabled:text-[#475467]"
-              >
-                {clients.length === 0 ? (
-                  <option value="">No active clients — add one first</option>
-                ) : (
-                  clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.company_name
-                        ? `${c.company_name} (${c.client_name})`
-                        : c.client_name}{" "}
-                      · {formatCurrency(Number(c.hourly_rate), c.billing_currency)}
-                      /hr
-                    </option>
-                  ))
-                )}
-              </select>
-
-              {/* Automated Delivery Badges */}
-              {selectedClient && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {selectedClient.auto_email_standup ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[#ABEFC6] bg-[#ECFDF3] px-2.5 py-1 text-xs font-medium text-[#067647]">
-                      <Mail className="h-3.5 w-3.5" />
-                      Auto-Email to {selectedClient.contact_email}
-                    </span>
+          {/* Clock + Primary Control Strip */}
+          <div className="flex flex-col justify-between gap-6 rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-5 sm:flex-row sm:items-center">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <select
+                  id="shift-client-select"
+                  aria-label="Client account"
+                  value={activeShift?.client_id || selectedClientId}
+                  disabled={Boolean(activeShift) || clients.length === 0}
+                  onChange={(e) => setSelectedClientId(e.target.value)}
+                  className="rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-semibold text-[#101828] shadow-[0_1px_2px_rgba(16,24,40,0.04)] outline-none focus:border-[#101828] disabled:bg-[#F2F4F7] disabled:text-[#667085]"
+                >
+                  {clients.length === 0 ? (
+                    <option value="">No clients configured</option>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E7EC] bg-[#F8F9FA] px-2.5 py-1 text-xs font-medium text-[#475467]">
-                      <Mail className="h-3.5 w-3.5" />
-                      Auto-Email Off
-                    </span>
+                    clients.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.company_name
+                          ? `${c.company_name} · ${c.client_name}`
+                          : c.client_name}{" "}
+                        ({formatCurrency(Number(c.hourly_rate), c.billing_currency)}
+                        /hr)
+                      </option>
+                    ))
                   )}
+                </select>
 
-                  {willAutoDrive && (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[#B2DDFF] bg-[#EFF8FF] px-2.5 py-1 text-xs font-medium text-[#175CD3]">
-                      <FileText className="h-3.5 w-3.5" />
-                      Auto-Share Google Doc
-                    </span>
-                  )}
-                </div>
-              )}
+                {selectedClient && activeShift && (
+                  <span className="tabular-mono text-xs font-semibold text-[#067647]">
+                    {formatCurrency(
+                      liveBillable,
+                      selectedClient.billing_currency
+                    )}{" "}
+                    accrued
+                  </span>
+                )}
+              </div>
+
+              <div className="tabular-mono text-4xl font-semibold tracking-tight text-[#101828] sm:text-5xl">
+                {formatElapsedClock(elapsedSeconds)}
+              </div>
+
+              <div className="text-xs text-[#667085]">
+                {activeShift
+                  ? `Started ${new Date(activeShift.started_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · Safe to close or refresh tab`
+                  : "Session timestamps are saved server-side when you clock in."}
+              </div>
             </div>
 
-            {/* Timer Display */}
-            <div className="flex flex-col justify-between rounded-md border border-[#E4E7EC] bg-[#F8F9FA] p-5 lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
-                    Elapsed Shift Time
-                  </div>
-                  <div className="mt-1 tabular-mono text-4xl font-bold tracking-tight text-[#101828]">
-                    {formatElapsedClock(elapsedSeconds)}
-                  </div>
-                </div>
-
-                {selectedClient && (
-                  <div className="text-right">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
-                      Accrued Billable
-                    </div>
-                    <div className="mt-1 tabular-mono text-2xl font-bold text-[#067647]">
-                      {formatCurrency(
-                        liveBillable,
-                        selectedClient.billing_currency
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E7EC] pt-4">
-                <span className="text-xs text-[#475467]">
-                  {activeShift
-                    ? `Started at ${new Date(activeShift.started_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · Persists across browser refresh`
-                    : "Timer persists in PostgreSQL once started."}
-                </span>
-
-                {!activeShift ? (
-                  <button
-                    type="button"
-                    onClick={handleStartShift}
-                    disabled={isPending || clients.length === 0}
-                    className="inline-flex items-center gap-2 rounded-md bg-[#067647] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#05603A] disabled:opacity-50"
-                  >
-                    <Play className="h-4 w-4 fill-current" />
-                    {isPending ? "Starting..." : "Start Shift"}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleEndShift}
-                    disabled={isPending}
-                    className="inline-flex items-center gap-2 rounded-md bg-[#101828] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1D2939] disabled:opacity-50"
-                  >
-                    <Square className="h-3.5 w-3.5 fill-current" />
-                    {isPending
-                      ? "Dispatching Report..."
-                      : "End Shift & Send Report"}
-                  </button>
-                )}
-              </div>
+            <div className="shrink-0">
+              {!activeShift ? (
+                <button
+                  type="button"
+                  onClick={handleStartShift}
+                  disabled={isPending || clients.length === 0}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#101828] px-5 py-3 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.12)] transition hover:bg-[#1D2939] disabled:opacity-40 sm:w-auto"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  {isPending ? "Starting..." : "Clock in"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleEndShift}
+                  disabled={isPending}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#067647] px-5 py-3 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.12)] transition hover:bg-[#05603A] disabled:opacity-40 sm:w-auto"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  {isPending ? "Sending standup..." : "End shift & send standup"}
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Deliverables Checklist & Handoff Notes */}
-          <div className="mt-6 grid grid-cols-1 gap-6 border-t border-[#E4E7EC] pt-6 lg:grid-cols-2">
+          {/* Deliverables & Handoff Grid */}
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div>
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#475467]">
-                  Deliverables Checklist ({tasks.filter((t) => t.done).length}/
-                  {tasks.length})
+                <h3 className="text-xs font-semibold text-[#344054]">
+                  Completed deliverables
                 </h3>
+                <span className="tabular-mono text-[11px] text-[#667085]">
+                  {tasks.filter((t) => t.done).length} checked
+                </span>
               </div>
 
               <form onSubmit={handleAddTask} className="mt-2.5 flex gap-2">
@@ -390,111 +355,117 @@ export function ShiftTimerCard({
                   type="text"
                   value={newTaskLabel}
                   onChange={(e) => setNewTaskLabel(e.target.value)}
-                  placeholder="Add completed deliverable (e.g., Reconciled Shopify orders)"
-                  className="flex-1 rounded-md border border-[#E4E7EC] bg-white px-3 py-2 text-sm text-[#101828] placeholder:text-[#98A2B3] outline-none focus:border-[#101828]"
+                  placeholder="Add a deliverable and press Enter..."
+                  className="flex-1 rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-sm text-[#101828] placeholder:text-[#98A2B3] outline-none focus:border-[#101828]"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#E4E7EC] bg-[#F8F9FA] px-3 py-2 text-xs font-semibold text-[#101828] transition hover:bg-[#E4E7EC]/60"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-xs font-semibold text-[#344054] transition hover:bg-[#F9FAFB]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add
                 </button>
               </form>
 
-              <ul className="mt-3 space-y-2">
-                {tasks.map((task) => (
-                  <li
-                    key={task.id}
-                    className="flex items-center justify-between gap-2 rounded-md border border-[#E4E7EC] bg-[#F8F9FA]/50 px-3 py-2"
-                  >
-                    <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm text-[#101828]">
-                      <input
-                        type="checkbox"
-                        checked={task.done}
-                        onChange={() => toggleTask(task.id)}
-                        className="h-4 w-4 rounded border-[#D0D5DD] accent-[#067647]"
-                      />
-                      <span
-                        className={
-                          task.done ? "text-[#101828]" : "text-[#475467]"
-                        }
-                      >
-                        {task.label}
-                      </span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => removeTask(task.id)}
-                      className="rounded p-1 text-[#98A2B3] transition hover:bg-white hover:text-red-600"
-                      aria-label="Remove deliverable"
+              {tasks.length === 0 ? (
+                <div className="mt-3 rounded-lg border border-dashed border-[#D0D5DD] px-4 py-5 text-center text-xs text-[#667085]">
+                  Log tasks as you finish them so your client gets a crisp
+                  summary on clock-out.
+                </div>
+              ) : (
+                <ul className="mt-3 space-y-1.5">
+                  {tasks.map((task) => (
+                    <li
+                      key={task.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-[#EAECF0] bg-white px-3 py-2"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                      <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm text-[#101828]">
+                        <input
+                          type="checkbox"
+                          checked={task.done}
+                          onChange={() => toggleTask(task.id)}
+                          className="h-4 w-4 rounded border-[#D0D5DD] accent-[#101828]"
+                        />
+                        <span
+                          className={
+                            task.done ? "text-[#101828]" : "text-[#667085]"
+                          }
+                        >
+                          {task.label}
+                        </span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => removeTask(task.id)}
+                        className="rounded p-1 text-[#98A2B3] transition hover:bg-[#F9FAFB] hover:text-red-600"
+                        aria-label="Remove deliverable"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div>
               <label
                 htmlFor="handoff-note"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#475467]"
+                className="block text-xs font-semibold text-[#344054]"
               >
-                Async Handoff Note &amp; Blockers
+                Handoff note &amp; next-shift priorities
               </label>
               <textarea
                 id="handoff-note"
                 rows={5}
                 value={handoffNote}
                 onChange={(e) => setHandoffNote(e.target.value)}
-                placeholder="Summarize what's ready for your boss when they wake up, any pending approvals, or next-shift priorities..."
-                className="mt-2.5 w-full rounded-md border border-[#E4E7EC] bg-white px-3.5 py-2.5 text-sm text-[#101828] placeholder:text-[#98A2B3] outline-none focus:border-[#101828]"
+                placeholder="Note anything waiting on client review, links to PRs/docs, or priorities for tomorrow..."
+                className="mt-2.5 w-full rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2.5 text-sm text-[#101828] placeholder:text-[#98A2B3] outline-none focus:border-[#101828]"
               />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Instant Dispatch Confirmation Modal */}
+      {/* Dispatch Confirmation Modal */}
       {dispatchResult && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#101828]/50 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#101828]/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dispatch-modal-title"
         >
-          <div className="w-full max-w-lg rounded-lg border border-[#E4E7EC] bg-white shadow-xl">
-            <div className="flex items-start justify-between border-b border-[#E4E7EC] px-6 py-4">
+          <div className="w-full max-w-lg rounded-xl border border-[#EAECF0] bg-white shadow-2xl">
+            <div className="flex items-start justify-between border-b border-[#EAECF0] px-6 py-4">
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-5 w-5 text-[#067647]" />
                 <div>
                   <h3
                     id="dispatch-modal-title"
-                    className="text-base font-bold text-[#101828]"
+                    className="text-sm font-bold text-[#101828]"
                   >
-                    Shift Logged &amp; Standup Dispatched
+                    Shift recorded &amp; standup dispatched
                   </h3>
-                  <p className="text-xs text-[#475467]">
+                  <p className="text-xs text-[#667085]">
                     {dispatchResult.companyName || dispatchResult.clientName} ·{" "}
-                    <span className="tabular-mono font-semibold">
+                    <span className="tabular-mono font-semibold text-[#101828]">
                       {formatDurationMinutes(dispatchResult.durationMinutes)}
                     </span>{" "}
-                    (
+                    ·{" "}
                     <span className="tabular-mono font-semibold text-[#067647]">
                       {formatCurrency(
                         dispatchResult.billableAmount,
                         dispatchResult.billingCurrency
                       )}
                     </span>
-                    )
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setDispatchResult(null)}
-                className="rounded-md p-1 text-[#475467] hover:bg-[#F8F9FA]"
+                className="rounded-md p-1 text-[#667085] hover:bg-[#F2F4F7]"
                 aria-label="Close confirmation"
               >
                 <X className="h-4 w-4" />
@@ -502,52 +473,48 @@ export function ShiftTimerCard({
             </div>
 
             <div className="space-y-4 px-6 py-5">
-              {/* Email delivery status */}
-              <div className="rounded-md border border-[#E4E7EC] bg-[#F8F9FA] p-3.5 text-sm">
+              <div className="rounded-lg border border-[#EAECF0] bg-[#FAFAFB] p-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 font-medium text-[#101828]">
-                    <Send className="h-4 w-4 text-[#067647]" />
-                    Boss Email Dispatch
+                  <span className="flex items-center gap-2 font-semibold text-[#101828]">
+                    <Send className="h-3.5 w-3.5 text-[#067647]" />
+                    Client email delivery
                   </span>
                   {dispatchResult.emailDeliveryStatus === "sent" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#ABEFC6] bg-[#ECFDF3] px-2.5 py-0.5 text-xs font-semibold text-[#067647]">
-                      Sent to {dispatchResult.bossEmail} ✓
+                    <span className="font-semibold text-[#067647]">
+                      Sent to {dispatchResult.bossEmail}
                     </span>
                   ) : dispatchResult.emailDeliveryStatus === "skipped" ? (
-                    <span className="rounded-full border border-[#E4E7EC] bg-white px-2.5 py-0.5 text-xs font-medium text-[#475467]">
-                      Skipped
-                    </span>
+                    <span className="text-[#667085]">Skipped</span>
                   ) : (
-                    <span className="rounded-full border border-[#FEDF89] bg-[#FFFAEB] px-2.5 py-0.5 text-xs font-semibold text-[#B54708]">
-                      Needs Attention
+                    <span className="font-semibold text-[#B54708]">
+                      Delivery failed
                     </span>
                   )}
                 </div>
                 {dispatchResult.emailError && (
-                  <p className="mt-1.5 text-xs text-[#475467]">
+                  <p className="mt-1.5 text-[#667085]">
                     {dispatchResult.emailError}
                   </p>
                 )}
               </div>
 
-              {/* Public Standup Link */}
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-[#475467]">
-                  Public Proof-of-Work Link (No Login Required)
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
+                  Public verification link
                 </div>
                 <div className="mt-1.5 flex items-center gap-2">
                   <input
                     type="text"
                     readOnly
                     value={dispatchResult.publicStandupUrl}
-                    className="tabular-mono flex-1 rounded-md border border-[#E4E7EC] bg-[#F8F9FA] px-3 py-2 text-xs text-[#101828]"
+                    className="tabular-mono flex-1 rounded-lg border border-[#EAECF0] bg-[#FAFAFB] px-3 py-2 text-xs text-[#101828]"
                   />
                   <button
                     type="button"
                     onClick={() =>
                       copyToClipboard(dispatchResult.publicStandupUrl, "url")
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E7EC] bg-white px-3 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F8F9FA]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-xs font-semibold text-[#344054] hover:bg-[#F9FAFB]"
                   >
                     {copiedKey === "url" ? (
                       <>
@@ -565,7 +532,7 @@ export function ShiftTimerCard({
                     href={dispatchResult.publicStandupUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center justify-center rounded-md border border-[#E4E7EC] bg-white p-2 text-[#475467] hover:bg-[#F8F9FA] hover:text-[#101828]"
+                    className="inline-flex items-center justify-center rounded-lg border border-[#D0D5DD] bg-white p-2 text-[#475467] hover:bg-[#F9FAFB]"
                     aria-label="Open standup link"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -573,11 +540,10 @@ export function ShiftTimerCard({
                 </div>
               </div>
 
-              {/* Google Drive Link if enabled */}
               {dispatchResult.driveFileUrl && (
-                <div className="flex items-center justify-between rounded-md border border-[#B2DDFF] bg-[#EFF8FF] px-3.5 py-2.5 text-xs text-[#175CD3]">
+                <div className="flex items-center justify-between rounded-lg border border-[#D1E9FF] bg-[#EFF8FF] px-3.5 py-2.5 text-xs text-[#175CD3]">
                   <span className="font-medium">
-                    Google Doc created &amp; shared with {dispatchResult.bossEmail}
+                    Google Doc shared with {dispatchResult.bossEmail}
                   </span>
                   <a
                     href={dispatchResult.driveFileUrl}
@@ -591,23 +557,23 @@ export function ShiftTimerCard({
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-3 border-t border-[#E4E7EC] pt-4">
+              <div className="flex items-center justify-between gap-3 border-t border-[#EAECF0] pt-4">
                 <button
                   type="button"
                   onClick={() =>
                     copyToClipboard(buildSlackSummary(dispatchResult), "slack")
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F8F9FA]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-semibold text-[#344054] hover:bg-[#F9FAFB]"
                 >
                   {copiedKey === "slack" ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-[#067647]" />
-                      Copied Slack Summary
+                      Copied Slack summary
                     </>
                   ) : (
                     <>
                       <ClipboardCopy className="h-3.5 w-3.5" />
-                      Copy Slack Summary
+                      Copy for Slack
                     </>
                   )}
                 </button>
@@ -615,7 +581,7 @@ export function ShiftTimerCard({
                 <button
                   type="button"
                   onClick={() => setDispatchResult(null)}
-                  className="rounded-md bg-[#101828] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D2939]"
+                  className="rounded-lg bg-[#101828] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D2939]"
                 >
                   Done
                 </button>
