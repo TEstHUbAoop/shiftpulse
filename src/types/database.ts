@@ -10,6 +10,13 @@ export interface CompletedTask {
   done: boolean;
 }
 
+export interface ShiftCheckin {
+  id: string;
+  timestamp: string;
+  note: string;
+  proof_url?: string | null;
+}
+
 export interface Profile {
   id: string;
   full_name: string | null;
@@ -49,10 +56,12 @@ export interface Shift {
   ended_at: string | null;
   duration_minutes: number;
   completed_tasks: CompletedTask[];
+  checkins?: ShiftCheckin[];
   handoff_note: string | null;
   public_standup_token: string;
   email_delivery_status: EmailDeliveryStatus;
   drive_file_url: string | null;
+  client_approved_at?: string | null;
   is_invoiced: boolean;
   created_at: string;
 }
@@ -107,10 +116,12 @@ export interface PublicStandupReport {
   ended_at: string | null;
   duration_minutes: number;
   completed_tasks: CompletedTask[];
+  checkins?: ShiftCheckin[];
   handoff_note: string | null;
   public_standup_token: string;
   email_delivery_status: EmailDeliveryStatus;
   drive_file_url: string | null;
+  client_approved_at?: string | null;
   client_name: string;
   company_name: string | null;
   client_timezone: string;

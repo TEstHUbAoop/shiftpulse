@@ -6,46 +6,50 @@ interface BrandMarkProps {
 export function BrandMark({ size = "md", inverted = false }: BrandMarkProps) {
   const dims =
     size === "sm"
-      ? "h-7 w-7 rounded-[7px]"
+      ? "h-9 w-9 rounded-[10px]"
       : size === "lg"
-        ? "h-10 w-10 rounded-[10px]"
-        : "h-8 w-8 rounded-[8px]";
+        ? "h-11 w-11 rounded-[12px]"
+        : "h-10 w-10 rounded-[11px]";
 
-  const iconSize = size === "sm" ? 18 : size === "lg" ? 24 : 20;
+  const iconSize = size === "sm" ? 22 : size === "lg" ? 28 : 24;
   const bg = inverted
-    ? "bg-white ring-1 ring-white/20"
-    : "bg-[#101828] ring-1 ring-[#101828]/10";
-  const ringStroke = inverted ? "#CBD5E1" : "#344054";
-  const pulseStroke = inverted ? "#067647" : "#32D583";
-  const dotFill = inverted ? "#101828" : "#FFFFFF";
+    ? "bg-white ring-1 ring-slate-200"
+    : "bg-gradient-to-br from-[#0F172A] to-[#1E293B] ring-1 ring-white/15";
 
   return (
     <span
-      className={`inline-flex ${dims} shrink-0 items-center justify-center shadow-[0_1px_3px_rgba(16,24,40,0.16)] ${bg}`}
+      className={`inline-flex ${dims} shrink-0 items-center justify-center shadow-[0_2px_8px_rgba(15,23,42,0.22)] ${bg}`}
       aria-hidden="true"
     >
       <svg
         width={iconSize}
         height={iconSize}
-        viewBox="0 0 28 28"
+        viewBox="0 0 32 32"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <circle
-          cx="14"
-          cy="14"
-          r="10.25"
-          stroke={ringStroke}
+        <rect
+          x="3.5"
+          y="3.5"
+          width="25"
+          height="25"
+          rx="7"
+          stroke={inverted ? "#CBD5E1" : "#334155"}
           strokeWidth="1.5"
         />
         <path
-          d="M5.5 14H9.4L11.8 8.6L15.8 19.2L18.2 14H22.5"
-          stroke={pulseStroke}
-          strokeWidth="2.2"
+          d="M7 16H11.5L14.2 9.5L18.2 22.5L21 16H25"
+          stroke={inverted ? "#059669" : "#34D399"}
+          strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="22.5" cy="14" r="1.6" fill={dotFill} />
+        <circle
+          cx="25"
+          cy="16"
+          r="2"
+          fill={inverted ? "#0F172A" : "#FFFFFF"}
+        />
       </svg>
     </span>
   );

@@ -7,7 +7,12 @@ import { sendStandupEmail } from "@/lib/email";
 import { createAndShareStandupDoc } from "@/lib/google-drive";
 import { calculateShiftBillable } from "@/lib/fx";
 import { FREE_LIMITS, getStartOfCurrentMonthISO } from "@/lib/plans";
-import type { CompletedTask, EmailDeliveryStatus, RateType } from "@/types/database";
+import type {
+  CompletedTask,
+  EmailDeliveryStatus,
+  RateType,
+  ShiftCheckin,
+} from "@/types/database";
 
 const startShiftSchema = z.object({
   clientId: z.string().uuid("Select a valid client."),
@@ -452,4 +457,101 @@ export async function resendStandup(
     success: true,
     data: { emailDeliveryStatus: emailRes.status },
   };
+}
+
+const checkinSchema = z.object({
+  shiftId: z.string().uuid(),
+  note: z.string().trim().min(3, "Describe what you just worked on.").max(400),
+  proofUrl: z
+    .string()
+    .trim()
+    .url("Enter a valid https:// proof link (Google Doc, Loom, Figma, PR).")
+    .optional()
+    .or(z.literal("")),
+});
+
+export async function logShiftCheckin(
+  input: z.infer<typeof checkinSchema>
+): Promise<ActionResult<{ checkins: ShiftCheckin[] }>> {
+  const parsed = checkinSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.errors[0]?.message ?? "Invalid check-in entry.",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const { data: shift } = await supabase
+    .from("shifts")
+    .select("id, checkins, ended_at")
+    .eq("id", parsed.data.shiftId)
+    .eq("user_id", user.id)
+    .single();
+
+  if (!shift || shift.ended_at) {
+    return { success: false, error: "Active shift not found." };
+  }
+
+  const existing: ShiftCheckin[] = Array.isArray(shift.checkins)
+    ? (shift.checkins as ShiftCheckin[])
+    : [];
+
+  const nextCheckin: ShiftCheckin = {
+    id: `chk-${Date.now()}`,
+    timestamp: new Date().toISOString(),
+    note: parsed.data.note,
+    proof_url: parsed.data.proofUrl ? parsed.data.proofUrl : null,
+  };
+
+  const updated = [...existing, nextCheckin];
+
+  const { error } = await supabase
+    .from("shifts")
+    .update({ checkins: updated })
+    .eq("id", shift.id)
+    .eq("user_id", user.id);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/dashboard");
+  return { success: true, data: { checkins: updated } };
+}
+
+export async function approvePublicStandup(
+  token: string
+): Promise<ActionResult<{ approvedAt: string }>> {
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      token
+    )
+  ) {
+    return { success: false, error: "Invalid report token." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("approve_public_standup", {
+    p_token: token,
+  });
+
+  if (error || !data) {
+    return {
+      success: false,
+      error: error?.message ?? "Unable to record approval.",
+    };
+  }
+
+  revalidatePath(`/standup/${token}`);
+  revalidatePath("/dashboard");
+  return { success: true, data: { approvedAt: String(data) } };
 }

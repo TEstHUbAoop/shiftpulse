@@ -86,7 +86,7 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#090B10] text-[#F8FAFC] antialiased selection:bg-emerald-500/25 selection:text-emerald-200">
+      <body className="min-h-screen bg-[#F3F5F8] text-[#0F172A] antialiased selection:bg-emerald-500/20 selection:text-emerald-900">
         {children}
       </body>
     </html>

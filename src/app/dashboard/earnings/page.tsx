@@ -94,12 +94,12 @@ export default async function EarningsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[22px] font-bold tracking-tight text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Cross-Border Invoices &amp; Tax Ledger
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-slate-600">
           Generate printable international invoices from unbilled shifts and
-          maintain a quarterly BIR / tax-ready income ledger.
+          maintain a quarterly BIR and tax-ready income ledger.
         </p>
       </div>
 

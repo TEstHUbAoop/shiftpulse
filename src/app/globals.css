@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-canvas: #090B10;
-  --color-surface: #11151F;
-  --color-surface-elevated: #161C29;
-  --color-hairline: rgba(255, 255, 255, 0.08);
-  --color-ink: #F8FAFC;
-  --color-muted: #94A3B8;
-  --color-emerald-accent: #10B981;
-  --color-cobalt-accent: #38BDF8;
-  --color-amber-accent: #F59E0B;
+  --color-canvas: #F3F5F8;
+  --color-surface: #FFFFFF;
+  --color-navy: #0F172A;
+  --color-hairline: #E2E8F0;
+  --color-ink: #0F172A;
+  --color-muted: #475569;
+  --color-emerald-accent: #059669;
+  --color-cobalt-accent: #0284C7;
+  --color-amber-accent: #D97706;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -19,13 +19,12 @@
 @layer base {
   html,
   body {
-    background-color: #090B10;
-    color: #F8FAFC;
+    background-color: #F3F5F8;
+    color: #0F172A;
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    color-scheme: dark;
   }
 
   h1,
@@ -43,32 +42,33 @@
 }
 
 .surface-card {
-  background-color: #11151F;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
-.obsidian-grid-bg {
+.executive-hero-bg {
+  background-color: #0F172A;
   background-image:
-    radial-gradient(ellipse 70% 45% at 50% -10%, rgba(16, 185, 129, 0.14), transparent 70%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 48px 48px, 48px 48px;
+    radial-gradient(ellipse 75% 55% at 50% -15%, rgba(16, 185, 129, 0.22), transparent 65%),
+    radial-gradient(ellipse 50% 40% at 85% 15%, rgba(2, 132, 199, 0.16), transparent 60%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
 }
 
 @media print {
   html,
   body {
     background: #ffffff !important;
-    color: #101828 !important;
-    color-scheme: light !important;
+    color: #0F172A !important;
   }
   .no-print {
     display: none !important;
   }
   .print-only-sheet {
     background: #ffffff !important;
-    color: #101828 !important;
+    color: #0F172A !important;
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
