@@ -24,47 +24,71 @@ export default async function DashboardPage({
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+  // Run all 4 database queries in parallel for near-instant load
+  const [
+    { data: profile },
+    { data: clientsData },
+    { data: activeShiftRaw },
+    { data: recentRaw },
+  ] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase
+      .from("clients")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("shifts")
+      .select(
+        `
+        *,
+        clients (
+          id,
+          client_name,
+          company_name,
+          contact_email,
+          client_timezone,
+          billing_currency,
+          hourly_rate,
+          rate_type,
+          auto_email_standup,
+          auto_drive_share
+        )
+      `
+      )
+      .eq("user_id", user.id)
+      .is("ended_at", null)
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("shifts")
+      .select(
+        `
+        *,
+        clients (
+          id,
+          client_name,
+          company_name,
+          contact_email,
+          client_timezone,
+          billing_currency,
+          hourly_rate,
+          rate_type,
+          auto_email_standup,
+          auto_drive_share
+        )
+      `
+      )
+      .eq("user_id", user.id)
+      .not("ended_at", "is", null)
+      .order("ended_at", { ascending: false })
+      .limit(20),
+  ]);
 
   const isPro = profile?.plan_tier === "pro";
-
-  const { data: clientsData } = await supabase
-    .from("clients")
-    .select("*")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .order("created_at", { ascending: true });
-
   const clients = (clientsData ?? []) as Client[];
-
-  const { data: activeShiftRaw } = await supabase
-    .from("shifts")
-    .select(
-      `
-      *,
-      clients (
-        id,
-        client_name,
-        company_name,
-        contact_email,
-        client_timezone,
-        billing_currency,
-        hourly_rate,
-        rate_type,
-        auto_email_standup,
-        auto_drive_share
-      )
-    `
-    )
-    .eq("user_id", user.id)
-    .is("ended_at", null)
-    .order("started_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
 
   const activeShift: ShiftWithClient | null = activeShiftRaw
     ? ({
@@ -75,42 +99,19 @@ export default async function DashboardPage({
       } as ShiftWithClient)
     : null;
 
-  let recentQuery = supabase
-    .from("shifts")
-    .select(
-      `
-      *,
-      clients (
-        id,
-        client_name,
-        company_name,
-        contact_email,
-        client_timezone,
-        billing_currency,
-        hourly_rate,
-        rate_type,
-        auto_email_standup,
-        auto_drive_share
-      )
-    `
+  const fourteenDaysAgoMs = Date.now() - 14 * 24 * 60 * 60 * 1000;
+  const recentShifts: ShiftWithClient[] = (recentRaw ?? [])
+    .filter((row) =>
+      isPro
+        ? true
+        : row.ended_at
+          ? new Date(row.ended_at).getTime() >= fourteenDaysAgoMs
+          : true
     )
-    .eq("user_id", user.id)
-    .not("ended_at", "is", null)
-    .order("ended_at", { ascending: false })
-    .limit(20);
-
-  if (!isPro) {
-    const fourteenDaysAgo = new Date(
-      Date.now() - 14 * 24 * 60 * 60 * 1000
-    ).toISOString();
-    recentQuery = recentQuery.gte("ended_at", fourteenDaysAgo);
-  }
-
-  const { data: recentRaw } = await recentQuery;
-  const recentShifts: ShiftWithClient[] = (recentRaw ?? []).map((row) => ({
-    ...row,
-    clients: Array.isArray(row.clients) ? row.clients[0] ?? null : row.clients,
-  })) as ShiftWithClient[];
+    .map((row) => ({
+      ...row,
+      clients: Array.isArray(row.clients) ? row.clients[0] ?? null : row.clients,
+    })) as ShiftWithClient[];
 
   const totalMinutesLogged = recentShifts.reduce(
     (sum, s) => sum + (s.duration_minutes || 0),

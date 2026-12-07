@@ -15,6 +15,22 @@ export interface FxRateResult {
   updatedAt: string;
 }
 
+async function fetchWithTimeout(
+  url: string,
+  timeoutMs = 1500
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      signal: controller.signal,
+      next: { revalidate: 21600 }, // Cache 6 hours
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function getFxRate(
   from: BillingCurrency,
   to: string = "PHP"
@@ -31,9 +47,8 @@ export async function getFxRate(
   }
 
   try {
-    const res = await fetch(
-      `https://api.frankfurter.app/latest?from=${encodeURIComponent(from)}&to=${encodeURIComponent(target)}`,
-      { next: { revalidate: 3600 } }
+    const res = await fetchWithTimeout(
+      `https://api.frankfurter.app/latest?from=${encodeURIComponent(from)}&to=${encodeURIComponent(target)}`
     );
 
     if (!res.ok) {
@@ -56,11 +71,10 @@ export async function getFxRate(
       };
     }
   } catch {
-    // Gracefully fall back to curated reference rates
+    // Instant fallback so pages never stall
   }
 
-  const fallbackRate =
-    target === "PHP" ? FALLBACK_RATES_TO_PHP[from] : 1;
+  const fallbackRate = target === "PHP" ? FALLBACK_RATES_TO_PHP[from] : 1;
 
   return {
     from,
@@ -74,13 +88,62 @@ export async function getFxRate(
 export async function getAllFxRates(
   to: string = "PHP"
 ): Promise<Record<BillingCurrency, FxRateResult>> {
-  const currencies: BillingCurrency[] = ["USD", "AUD", "GBP", "EUR"];
-  const results = await Promise.all(currencies.map((c) => getFxRate(c, to)));
+  const target = to.toUpperCase();
+  const today = new Date().toISOString().slice(0, 10);
+
+  // Single batched FX call inverted from target currency (1 request instead of 4)
+  try {
+    const res = await fetchWithTimeout(
+      `https://api.frankfurter.app/latest?from=${encodeURIComponent(target)}&to=USD,AUD,GBP,EUR`
+    );
+
+    if (res.ok) {
+      const data = (await res.json()) as {
+        date?: string;
+        rates?: Record<string, number>;
+      };
+
+      const rates = data.rates ?? {};
+      const date = data.date || today;
+      const makeEntry = (cur: BillingCurrency): FxRateResult => {
+        if (cur === target) {
+          return { from: cur, to: target, rate: 1, source: "frankfurter", updatedAt: date };
+        }
+        const inv = rates[cur];
+        if (typeof inv === "number" && inv > 0) {
+          return {
+            from: cur,
+            to: target,
+            rate: Number((1 / inv).toFixed(4)),
+            source: "frankfurter",
+            updatedAt: date,
+          };
+        }
+        return {
+          from: cur,
+          to: target,
+          rate: target === "PHP" ? FALLBACK_RATES_TO_PHP[cur] : 1,
+          source: "fallback",
+          updatedAt: date,
+        };
+      };
+
+      return {
+        USD: makeEntry("USD"),
+        AUD: makeEntry("AUD"),
+        GBP: makeEntry("GBP"),
+        EUR: makeEntry("EUR"),
+      };
+    }
+  } catch {
+    // Fall back immediately
+  }
+
   return {
-    USD: results[0],
-    AUD: results[1],
-    GBP: results[2],
-    EUR: results[3],
+    USD: { from: "USD", to: target, rate: target === "PHP" ? FALLBACK_RATES_TO_PHP.USD : 1, source: "fallback", updatedAt: today },
+    AUD: { from: "AUD", to: target, rate: target === "PHP" ? FALLBACK_RATES_TO_PHP.AUD : 1, source: "fallback", updatedAt: today },
+    GBP: { from: "GBP", to: target, rate: target === "PHP" ? FALLBACK_RATES_TO_PHP.GBP : 1, source: "fallback", updatedAt: today },
+    EUR: { from: "EUR", to: target, rate: target === "PHP" ? FALLBACK_RATES_TO_PHP.EUR : 1, source: "fallback", updatedAt: today },
   };
 }
 
@@ -127,13 +190,6 @@ export function formatRateUnit(rateType: RateType = "hourly"): string {
   }
 }
 
-/**
- * Computes billable amount for a shift given the client's billing rate type.
- * - hourly: (minutes / 60) * rate
- * - daily: flat rate per shift (assuming 1 shift = 1 workday)
- * - biweekly: prorated across 10 standard workdays (80h) per 15-day cutoff
- * - monthly: prorated across 20 standard workdays (160h) per month
- */
 export function calculateShiftBillable(
   durationMinutes: number,
   rate: number,
