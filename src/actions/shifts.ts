@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { sendStandupEmail } from "@/lib/email";
 import { createAndShareStandupDoc } from "@/lib/google-drive";
+import { FREE_LIMITS, getStartOfCurrentMonthISO } from "@/lib/plans";
 import type { CompletedTask, EmailDeliveryStatus } from "@/types/database";
 
 const startShiftSchema = z.object({
@@ -30,6 +31,7 @@ const resendStandupSchema = z.object({
 export interface ActionResult<T = undefined> {
   success: boolean;
   error?: string;
+  requiresUpgrade?: boolean;
   data?: T;
 }
 
@@ -51,6 +53,31 @@ export async function startShift(
 
   if (!user) {
     return { success: false, error: "You must be signed in to start a shift." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("plan_tier")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const isPro = profile?.plan_tier === "pro";
+
+  if (!isPro) {
+    const monthStart = getStartOfCurrentMonthISO();
+    const { count } = await supabase
+      .from("shifts")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gte("started_at", monthStart);
+
+    if ((count ?? 0) >= FREE_LIMITS.maxShiftsPerMonth) {
+      return {
+        success: false,
+        requiresUpgrade: true,
+        error: `You've used all ${FREE_LIMITS.maxShiftsPerMonth} free shifts for this month. Upgrade to ShiftPulse Pro for unlimited shifts.`,
+      };
+    }
   }
 
   // Ensure no shift is currently running
@@ -180,6 +207,8 @@ export async function endShiftAndDispatchStandup(
     .eq("id", user.id)
     .single();
 
+  const isPro = profile?.plan_tier === "pro";
+
   const endedAtDate = new Date();
   const endedAt = endedAtDate.toISOString();
   const elapsedMs = Math.max(
@@ -197,15 +226,15 @@ export async function endShiftAndDispatchStandup(
     user.email?.split("@")[0] ||
     "ShiftPulse Worker";
 
-  // 1. Optional Pro-tier Google Drive Auto-Share (runs first so link can be included in email)
+  // 1. Optional Pro-tier Google Drive Auto-Share
   let driveFileUrl: string | null = null;
   let driveError: string | undefined;
 
   if (
-    profile?.plan_tier === "pro" &&
+    isPro &&
     client.auto_drive_share &&
-    profile.google_drive_connected &&
-    profile.google_refresh_token
+    profile?.google_drive_connected &&
+    profile?.google_refresh_token
   ) {
     const driveRes = await createAndShareStandupDoc({
       refreshToken: profile.google_refresh_token,
@@ -230,28 +259,47 @@ export async function endShiftAndDispatchStandup(
     }
   }
 
-  // 2. Automated Boss Email via Resend (available on Free & Pro)
+  // 2. Automated Boss Email via Resend (Free: 5/month cap to prevent quota abuse; Pro: unlimited)
   let emailDeliveryStatus: EmailDeliveryStatus = "skipped";
   let emailError: string | undefined;
 
   if (client.auto_email_standup) {
-    const emailRes = await sendStandupEmail({
-      to: client.contact_email,
-      workerName,
-      clientName: client.client_name,
-      companyName: client.company_name,
-      startedAt: shift.started_at,
-      endedAt,
-      durationMinutes,
-      billingCurrency: client.billing_currency,
-      hourlyRate: Number(client.hourly_rate),
-      completedTasks: parsed.data.completedTasks,
-      handoffNote: parsed.data.handoffNote || null,
-      publicStandupUrl,
-      driveFileUrl,
-    });
-    emailDeliveryStatus = emailRes.status;
-    emailError = emailRes.error;
+    let canSendEmail = true;
+    if (!isPro) {
+      const monthStart = getStartOfCurrentMonthISO();
+      const { count: sentCount } = await supabase
+        .from("shifts")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("email_delivery_status", "sent")
+        .gte("ended_at", monthStart);
+
+      if ((sentCount ?? 0) >= FREE_LIMITS.maxStandupEmailsPerMonth) {
+        canSendEmail = false;
+        emailDeliveryStatus = "skipped";
+        emailError = `Monthly Free limit of ${FREE_LIMITS.maxStandupEmailsPerMonth} auto-emails reached. Copy the public link below or upgrade to Pro for unlimited emails.`;
+      }
+    }
+
+    if (canSendEmail) {
+      const emailRes = await sendStandupEmail({
+        to: client.contact_email,
+        workerName,
+        clientName: client.client_name,
+        companyName: client.company_name,
+        startedAt: shift.started_at,
+        endedAt,
+        durationMinutes,
+        billingCurrency: client.billing_currency,
+        hourlyRate: Number(client.hourly_rate),
+        completedTasks: parsed.data.completedTasks,
+        handoffNote: parsed.data.handoffNote || null,
+        publicStandupUrl,
+        driveFileUrl,
+      });
+      emailDeliveryStatus = emailRes.status;
+      emailError = emailRes.error;
+    }
   }
 
   // 3. Persist completed shift record
@@ -319,6 +367,30 @@ export async function resendStandup(
     return { success: false, error: "Authentication required." };
   }
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, plan_tier")
+    .eq("id", user.id)
+    .single();
+
+  if (profile?.plan_tier !== "pro") {
+    const monthStart = getStartOfCurrentMonthISO();
+    const { count: sentCount } = await supabase
+      .from("shifts")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("email_delivery_status", "sent")
+      .gte("ended_at", monthStart);
+
+    if ((sentCount ?? 0) >= FREE_LIMITS.maxStandupEmailsPerMonth) {
+      return {
+        success: false,
+        requiresUpgrade: true,
+        error: `Free plan includes ${FREE_LIMITS.maxStandupEmailsPerMonth} standup emails per month. Upgrade to Pro for unlimited email dispatches.`,
+      };
+    }
+  }
+
   const { data: shift } = await supabase
     .from("shifts")
     .select(
@@ -352,12 +424,6 @@ export async function resendStandup(
   if (!client) {
     return { success: false, error: "Client not found." };
   }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", user.id)
-    .single();
 
   const appUrl = (
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"

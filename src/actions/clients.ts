@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
+import { FREE_LIMITS } from "@/lib/plans";
 
 const clientInputSchema = z.object({
   client_name: z.string().trim().min(1, "Client name is required.").max(120),
@@ -49,28 +50,34 @@ export async function createClientRecord(
     return { success: false, error: "Authentication required." };
   }
 
+  // Ensure profile exists for users created before trigger
   const { data: profile } = await supabase
     .from("profiles")
     .select("plan_tier")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
+
+  if (!profile) {
+    await supabase.from("profiles").insert({
+      id: user.id,
+      full_name: user.user_metadata?.full_name || user.email?.split("@")[0] || null,
+    });
+  }
 
   const isPro = profile?.plan_tier === "pro";
 
   if (!isPro) {
-    // Enforce Free tier limit of 1 active client
+    // Enforce strict Free tier limit: 1 total client (prevents cycling clients)
     const { count } = await supabase
       .from("clients")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .eq("is_active", true);
+      .eq("user_id", user.id);
 
-    if ((count ?? 0) >= 1) {
+    if ((count ?? 0) >= FREE_LIMITS.maxClients) {
       return {
         success: false,
         requiresUpgrade: true,
-        error:
-          "Free plan includes 1 active client. Upgrade to ShiftPulse Pro for unlimited international clients.",
+        error: `Free plan is limited to ${FREE_LIMITS.maxClients} client. Upgrade to ShiftPulse Pro for unlimited international clients.`,
       };
     }
 
@@ -78,8 +85,7 @@ export async function createClientRecord(
       return {
         success: false,
         requiresUpgrade: true,
-        error:
-          "Auto-Share Google Drive Docs is a ShiftPulse Pro feature.",
+        error: "Auto-Share Google Drive Docs is a ShiftPulse Pro feature.",
       };
     }
   }

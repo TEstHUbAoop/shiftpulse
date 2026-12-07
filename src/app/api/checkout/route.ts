@@ -15,10 +15,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
-  ).replace(/\/$/, "");
-
+  const accessToken = process.env.POLAR_ACCESS_TOKEN;
   const url = new URL(request.url);
   if (!url.searchParams.get("products")) {
     const defaultProduct = getProProductId();
@@ -26,6 +23,17 @@ export async function GET(request: NextRequest) {
       url.searchParams.set("products", defaultProduct);
     }
   }
+
+  if (!accessToken || !url.searchParams.get("products")) {
+    return NextResponse.redirect(
+      new URL("/dashboard/settings?checkout=not_configured", request.url)
+    );
+  }
+
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
+  ).replace(/\/$/, "");
+
   url.searchParams.set("customerExternalId", user.id);
   if (user.email) {
     url.searchParams.set("customerEmail", user.email);
@@ -36,7 +44,7 @@ export async function GET(request: NextRequest) {
   });
 
   const handler = Checkout({
-    accessToken: process.env.POLAR_ACCESS_TOKEN,
+    accessToken,
     successUrl: `${appUrl}/dashboard?upgraded=true`,
     returnUrl: `${appUrl}/dashboard/settings`,
     server: getPolarServer(),

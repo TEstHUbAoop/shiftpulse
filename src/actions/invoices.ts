@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getFxRate } from "@/lib/fx";
+import { FREE_LIMITS, getStartOfCurrentMonthISO } from "@/lib/plans";
 import type { BillingCurrency, InvoiceWithClient } from "@/types/database";
 
 const generateInvoiceSchema = z.object({
@@ -19,6 +20,7 @@ const markPaidSchema = z.object({
 export interface InvoiceActionResult<T = undefined> {
   success: boolean;
   error?: string;
+  requiresUpgrade?: boolean;
   data?: T;
 }
 
@@ -42,6 +44,29 @@ export async function generateInvoiceFromShifts(
     return { success: false, error: "Authentication required." };
   }
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("home_currency, plan_tier")
+    .eq("id", user.id)
+    .single();
+
+  if (profile?.plan_tier !== "pro") {
+    const monthStart = getStartOfCurrentMonthISO();
+    const { count } = await supabase
+      .from("invoices")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gte("created_at", monthStart);
+
+    if ((count ?? 0) >= FREE_LIMITS.maxInvoicesPerMonth) {
+      return {
+        success: false,
+        requiresUpgrade: true,
+        error: `Free plan includes ${FREE_LIMITS.maxInvoicesPerMonth} invoices per month. Upgrade to ShiftPulse Pro for unlimited invoicing.`,
+      };
+    }
+  }
+
   const { data: client } = await supabase
     .from("clients")
     .select("id, client_name, company_name, contact_email, billing_currency, hourly_rate")
@@ -52,12 +77,6 @@ export async function generateInvoiceFromShifts(
   if (!client) {
     return { success: false, error: "Client not found." };
   }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("home_currency")
-    .eq("id", user.id)
-    .single();
 
   const homeCurrency = profile?.home_currency || "PHP";
 
@@ -139,7 +158,6 @@ export async function generateInvoiceFromShifts(
     };
   }
 
-  // Mark shifts as invoiced
   await supabase
     .from("shifts")
     .update({ is_invoiced: true })

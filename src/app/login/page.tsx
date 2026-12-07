@@ -5,7 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isDisposableEmail } from "@/lib/plans";
 import { BrandMark } from "@/components/BrandMark";
+
+const GOOGLE_AUTH_ENABLED =
+  process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true";
 
 function GoogleIcon() {
   return (
@@ -56,14 +60,22 @@ function LoginForm() {
 
   async function handleEmailAuth(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setFeedback(null);
 
+    if (mode === "signup" && isDisposableEmail(email)) {
+      setFeedback({
+        type: "error",
+        text: "Disposable or temporary email addresses are not allowed. Please use your real work or personal email.",
+      });
+      return;
+    }
+
+    setLoading(true);
     const supabase = createClient();
 
     if (mode === "signup") {
-      const { error } = await supabase.auth.signUp({
-        email,
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
         password,
         options: {
           data: { full_name: fullName.trim() || email.split("@")[0] },
@@ -77,17 +89,21 @@ function LoginForm() {
         return;
       }
 
-      setFeedback({
-        type: "success",
-        text: "Account created. Redirecting to your workspace...",
-      });
-      router.push(nextPath);
-      router.refresh();
+      if (data.session) {
+        router.push(nextPath);
+        router.refresh();
+      } else {
+        setFeedback({
+          type: "success",
+          text: "Account created! Please check your email inbox and click the confirmation link before signing in.",
+        });
+        setMode("login");
+      }
       return;
     }
 
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: email.trim(),
       password,
     });
 
@@ -102,6 +118,14 @@ function LoginForm() {
   }
 
   async function handleGoogleSignIn() {
+    if (!GOOGLE_AUTH_ENABLED) {
+      setFeedback({
+        type: "error",
+        text: "Google sign-in is currently disabled. Please sign in with your email and password below.",
+      });
+      return;
+    }
+
     setLoading(true);
     setFeedback(null);
     const supabase = createClient();
@@ -183,8 +207,8 @@ function LoginForm() {
           </h1>
           <p className="mt-1.5 text-sm text-[#667085]">
             {mode === "login"
-              ? "Welcome back. Enter your credentials to continue."
-              : "Start free with 1 international client and automated standups."}
+              ? "Welcome back. Enter your email and password to continue."
+              : "Start free with 1 client and 10 tracked shifts per month."}
           </p>
 
           {feedback && (
@@ -199,36 +223,40 @@ function LoginForm() {
             </div>
           )}
 
-          {/* Google OAuth */}
-          <div className="mt-6 space-y-2.5">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={handleGoogleSignIn}
-              className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-[#D0D5DD] bg-white px-4 py-2.5 text-sm font-semibold text-[#344054] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition hover:bg-[#F9FAFB] disabled:opacity-50"
-            >
-              <GoogleIcon />
-              Continue with Google
-            </button>
+          {/* Google OAuth (only shown when enabled in Supabase & env) */}
+          {GOOGLE_AUTH_ENABLED && (
+            <>
+              <div className="mt-6 space-y-2.5">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleGoogleSignIn}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-[#D0D5DD] bg-white px-4 py-2.5 text-sm font-semibold text-[#344054] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition hover:bg-[#F9FAFB] disabled:opacity-50"
+                >
+                  <GoogleIcon />
+                  Continue with Google
+                </button>
 
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#667085]">
-              <input
-                type="checkbox"
-                checked={includeDriveScope}
-                onChange={(e) => setIncludeDriveScope(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#101828]"
-              />
-              <span>Include Google Drive permission for auto-shared docs</span>
-            </label>
-          </div>
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-[#667085]">
+                  <input
+                    type="checkbox"
+                    checked={includeDriveScope}
+                    onChange={(e) => setIncludeDriveScope(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-[#101828]"
+                  />
+                  <span>Include Google Drive permission for auto-shared docs</span>
+                </label>
+              </div>
 
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[#EAECF0]" />
-            <span className="text-xs text-[#98A2B3]">or</span>
-            <div className="h-px flex-1 bg-[#EAECF0]" />
-          </div>
+              <div className="my-6 flex items-center gap-3">
+                <div className="h-px flex-1 bg-[#EAECF0]" />
+                <span className="text-xs text-[#98A2B3]">or</span>
+                <div className="h-px flex-1 bg-[#EAECF0]" />
+              </div>
+            </>
+          )}
 
-          <form onSubmit={handleEmailAuth} className="space-y-4">
+          <form onSubmit={handleEmailAuth} className="mt-6 space-y-4">
             {mode === "signup" && (
               <div>
                 <label className="block text-xs font-medium text-[#344054]">
@@ -294,7 +322,10 @@ function LoginForm() {
                 Don&apos;t have an account?{" "}
                 <button
                   type="button"
-                  onClick={() => setMode("signup")}
+                  onClick={() => {
+                    setFeedback(null);
+                    setMode("signup");
+                  }}
                   className="font-semibold text-[#101828] hover:underline"
                 >
                   Sign up
@@ -305,7 +336,10 @@ function LoginForm() {
                 Already have an account?{" "}
                 <button
                   type="button"
-                  onClick={() => setMode("login")}
+                  onClick={() => {
+                    setFeedback(null);
+                    setMode("login");
+                  }}
                   className="font-semibold text-[#101828] hover:underline"
                 >
                   Sign in

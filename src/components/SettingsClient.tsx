@@ -16,16 +16,21 @@ import { COMMON_TIMEZONES } from "@/lib/timezones";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import type { Profile } from "@/types/database";
 
+const GOOGLE_AUTH_ENABLED =
+  process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true";
+
 interface SettingsClientProps {
   profile: Profile;
   proProductId: string;
   driveConnectedNotice?: boolean;
+  statusNotice?: string;
 }
 
 export function SettingsClient({
   profile,
   proProductId,
   driveConnectedNotice,
+  statusNotice,
 }: SettingsClientProps) {
   const [fullName, setFullName] = useState(profile.full_name ?? "");
   const [homeTimezone, setHomeTimezone] = useState(
@@ -48,9 +53,11 @@ export function SettingsClient({
     driveConnectedNotice
       ? {
           type: "success",
-          text: "Google Drive connected! You can now enable Auto-Share Google Docs on your clients.",
+          text: "Google Drive connected. You can now enable Auto-Share Google Docs on your clients.",
         }
-      : null
+      : statusNotice
+        ? { type: "error", text: statusNotice }
+        : null
   );
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -87,6 +94,14 @@ export function SettingsClient({
 
   async function handleConnectGoogleDrive() {
     setBanner(null);
+    if (!GOOGLE_AUTH_ENABLED) {
+      setBanner({
+        type: "error",
+        text: "Google OAuth is not enabled on this workspace yet. Automated Resend email standups work immediately without Google Drive.",
+      });
+      return;
+    }
+
     const supabase = createClient();
     const origin = window.location.origin;
     const { error } = await supabase.auth.signInWithOAuth({
@@ -132,16 +147,18 @@ export function SettingsClient({
     <>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#101828]">Settings</h1>
-          <p className="mt-1 text-sm text-[#475467]">
-            Manage your cross-border billing identity, BIR TIN, Wise/SWIFT
-            payout instructions, Google Drive integration, and subscription.
+          <h1 className="text-[22px] font-bold tracking-tight text-[#101828]">
+            Settings &amp; Billing
+          </h1>
+          <p className="mt-1 text-sm text-[#667085]">
+            Manage your billing identity, BIR TIN, Wise/SWIFT payout details,
+            Google Drive integration, and subscription.
           </p>
         </div>
 
         {banner && (
           <div
-            className={`rounded-md border px-4 py-2.5 text-sm font-medium ${
+            className={`rounded-lg border px-4 py-2.5 text-sm font-medium ${
               banner.type === "success"
                 ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
                 : "border-red-200 bg-red-50 text-red-700"
@@ -155,15 +172,15 @@ export function SettingsClient({
           {/* Profile & Payout Details Form */}
           <form
             onSubmit={handleSaveProfile}
-            className="space-y-5 rounded-lg border border-[#E4E7EC] bg-white p-6 lg:col-span-2"
+            className="surface-card space-y-5 rounded-xl p-6 lg:col-span-2"
           >
-            <h2 className="text-base font-bold text-[#101828]">
+            <h2 className="text-sm font-bold text-[#101828]">
               Contractor Profile &amp; Payout Ledger
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#101828]">
+                <label className="block text-xs font-medium text-[#344054]">
                   Full Name *
                 </label>
                 <input
@@ -172,12 +189,12 @@ export function SettingsClient({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Juan Dela Cruz"
-                  className="mt-1 w-full rounded-md border border-[#E4E7EC] px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                  className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] px-3 py-2 text-sm outline-none focus:border-[#101828]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#101828]">
+                <label className="block text-xs font-medium text-[#344054]">
                   Tax Identification Number (BIR TIN)
                 </label>
                 <input
@@ -185,20 +202,20 @@ export function SettingsClient({
                   value={tinNumber}
                   onChange={(e) => setTinNumber(e.target.value)}
                   placeholder="123-456-789-000"
-                  className="tabular-mono mt-1 w-full rounded-md border border-[#E4E7EC] px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                  className="tabular-mono mt-1.5 w-full rounded-lg border border-[#D0D5DD] px-3 py-2 text-sm outline-none focus:border-[#101828]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#101828]">
+                <label className="block text-xs font-medium text-[#344054]">
                   Home Timezone
                 </label>
                 <select
                   value={homeTimezone}
                   onChange={(e) => setHomeTimezone(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#E4E7EC] bg-white px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                  className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-sm outline-none focus:border-[#101828]"
                 >
                   {COMMON_TIMEZONES.map((tz) => (
                     <option key={tz.value} value={tz.value}>
@@ -209,13 +226,13 @@ export function SettingsClient({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#101828]">
+                <label className="block text-xs font-medium text-[#344054]">
                   Home Currency
                 </label>
                 <select
                   value={homeCurrency}
                   onChange={(e) => setHomeCurrency(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#E4E7EC] bg-white px-3 py-2 text-sm outline-none focus:border-[#101828]"
+                  className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-sm outline-none focus:border-[#101828]"
                 >
                   <option value="PHP">PHP — Philippine Peso</option>
                   <option value="USD">USD — US Dollar</option>
@@ -226,10 +243,10 @@ export function SettingsClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#101828]">
+              <label className="block text-xs font-medium text-[#344054]">
                 Wise / SWIFT / Local Bank Payout Details
               </label>
-              <p className="mt-0.5 text-xs text-[#475467]">
+              <p className="mt-0.5 text-xs text-[#667085]">
                 Printed automatically at the bottom of your generated client
                 invoices.
               </p>
@@ -240,15 +257,15 @@ export function SettingsClient({
                 placeholder={
                   "Wise Email: juan@example.com\nAccount Name: Juan Dela Cruz\nUSD Routing (ACH): 026073150\nBank SWIFT: BOPIPHMM (BPI)"
                 }
-                className="mt-1.5 w-full rounded-md border border-[#E4E7EC] px-3 py-2 font-mono text-xs outline-none focus:border-[#101828]"
+                className="mt-1.5 w-full rounded-lg border border-[#D0D5DD] px-3 py-2 font-mono text-xs outline-none focus:border-[#101828]"
               />
             </div>
 
-            <div className="flex justify-end border-t border-[#E4E7EC] pt-4">
+            <div className="flex justify-end border-t border-[#EAECF0] pt-4">
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#101828] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1D2939] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#101828] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1D2939] disabled:opacity-50"
               >
                 <Save className="h-3.5 w-3.5" />
                 {isPending ? "Saving..." : "Save Profile Settings"}
@@ -256,10 +273,10 @@ export function SettingsClient({
             </div>
           </form>
 
-          {/* Right Column: Google Drive + Polar Subscription */}
+          {/* Right Column */}
           <div className="space-y-6">
-            {/* Google Drive Integration */}
-            <section className="rounded-lg border border-[#E4E7EC] bg-white p-5">
+            {/* Google Drive */}
+            <section className="surface-card rounded-xl p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <FileText className="h-4 w-4 text-[#175CD3]" />
@@ -273,8 +290,8 @@ export function SettingsClient({
                     Connected
                   </span>
                 ) : (
-                  <span className="rounded-full border border-[#E4E7EC] bg-[#F8F9FA] px-2 py-0.5 text-[10px] font-semibold text-[#475467]">
-                    Not Connected
+                  <span className="rounded-full border border-[#EAECF0] bg-[#FAFAFB] px-2 py-0.5 text-[10px] font-semibold text-[#667085]">
+                    Optional
                   </span>
                 )}
               </div>
@@ -294,7 +311,7 @@ export function SettingsClient({
                     type="button"
                     disabled={isPending}
                     onClick={handleDisconnectDrive}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#475467] hover:bg-[#F8F9FA] hover:text-red-600"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-semibold text-[#475467] hover:bg-[#F9FAFB] hover:text-red-600"
                   >
                     <Unlink className="h-3.5 w-3.5" />
                     Disconnect Google Drive
@@ -303,17 +320,19 @@ export function SettingsClient({
                   <button
                     type="button"
                     onClick={handleConnectGoogleDrive}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#B2DDFF] bg-[#EFF8FF] px-3.5 py-2 text-xs font-semibold text-[#175CD3] hover:bg-[#D1E9FF]"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D1E9FF] bg-[#EFF8FF] px-3.5 py-2 text-xs font-semibold text-[#175CD3] hover:bg-[#D1E9FF]/70"
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    Connect Google Drive
+                    {GOOGLE_AUTH_ENABLED
+                      ? "Connect Google Drive"
+                      : "Google Drive (Setup Pending)"}
                   </button>
                 )}
               </div>
             </section>
 
-            {/* Polar Subscription & Customer Portal */}
-            <section className="rounded-lg border border-[#E4E7EC] bg-white p-5">
+            {/* Polar Subscription */}
+            <section className="surface-card rounded-xl p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CreditCard className="h-4 w-4 text-[#067647]" />
@@ -325,24 +344,24 @@ export function SettingsClient({
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${
                     isPro
                       ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
-                      : "border-[#E4E7EC] bg-[#F8F9FA] text-[#475467]"
+                      : "border-[#EAECF0] bg-[#FAFAFB] text-[#667085]"
                   }`}
                 >
-                  {isPro ? "Pro Active" : "Free Tier"}
+                  {isPro ? "Pro Active" : "Starter"}
                 </span>
               </div>
 
               <p className="mt-2 text-xs leading-relaxed text-[#475467]">
                 {isPro
                   ? "Your ShiftPulse Pro subscription is active. Manage invoices, payment methods, or cancellation via Polar.sh."
-                  : "Upgrade to Pro ($9/mo or $79/yr) for unlimited clients, Google Drive auto-share, and BIR tax CSV exports."}
+                  : "Upgrade to Pro ($9/mo or $79/yr) for unlimited clients, unlimited shifts & boss emails, Google Drive auto-share, and BIR CSV exports."}
               </p>
 
               <div className="mt-4">
                 {isPro ? (
                   <a
                     href="/api/portal"
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F8F9FA]"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F9FAFB]"
                   >
                     Open Polar Customer Portal
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -351,7 +370,7 @@ export function SettingsClient({
                   <button
                     type="button"
                     onClick={() => setUpgradeOpen(true)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#101828] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D2939]"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#101828] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D2939]"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     Upgrade to ShiftPulse Pro

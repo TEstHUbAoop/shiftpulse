@@ -55,9 +55,67 @@ const CAPABILITIES = [
   },
 ];
 
+const FAQS = [
+  {
+    q: "Does ShiftPulse take screenshots or record my webcam?",
+    a: "Never. ShiftPulse is built on async proof-of-work: verified server timestamps, completed deliverable checklists, and automated standup emails sent to your client when you clock out.",
+  },
+  {
+    q: "How do international clients view my standup reports?",
+    a: "When you end a shift, ShiftPulse emails your client a formatted summary with a unique public /standup/[token] link. They can inspect your hours, deliverables, and handoff notes with zero login required.",
+  },
+  {
+    q: "How does the Philippine BIR / cross-border tax ledger work?",
+    a: "Every invoice automatically fetches live USD, AUD, GBP, or EUR to PHP exchange rates from the Frankfurter FX API and stores the converted PHP income alongside your TIN for 1-click quarterly CSV export on Pro.",
+  },
+  {
+    q: "What is included in Free vs Pro?",
+    a: "Starter ($0) includes 1 client, 10 shifts/month, 5 auto-standup emails/month, 2 invoices/month, and 14-day history. Pro ($9/mo or $79/yr) unlocks unlimited clients, unlimited shifts and emails, Google Drive auto-share, unlimited history, and BIR CSV exports.",
+  },
+];
+
 export default function MarketingLandingPage() {
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_APP_URL || "https://shiftpulse.vercel.app"
+  ).replace(/\/$/, "");
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: "ShiftPulse",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        url: siteUrl,
+        description:
+          "Async proof-of-work shift timer, automated boss standup email dispatcher, multi-timezone overlap planner, and cross-border USD/AUD/GBP to PHP invoice & BIR tax ledger.",
+        offers: [
+          { "@type": "Offer", price: "0", priceCurrency: "USD", name: "Starter" },
+          { "@type": "Offer", price: "9", priceCurrency: "USD", name: "Pro Monthly" },
+          { "@type": "Offer", price: "79", priceCurrency: "USD", name: "Pro Annual" },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: FAQS.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: f.a,
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#FAFAFB] text-[#101828]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-[#EAECF0] bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
@@ -228,9 +286,9 @@ export default function MarketingLandingPage() {
 
                 <ul className="mt-6 space-y-3 text-sm text-[#344054]">
                   {[
-                    "1 active international client",
-                    "Persistent shift timer & live world clocks",
-                    "Automated client standup emails on clock-out",
+                    "1 international client (single-client workspace)",
+                    "Up to 10 tracked shifts & 5 auto-standup emails / month",
+                    "Up to 2 client invoices / month",
                     "Public no-login /standup/[token] links (14-day history)",
                     "24-hour multi-timezone overlap matrix",
                   ].map((item) => (
@@ -275,10 +333,10 @@ export default function MarketingLandingPage() {
                 <ul className="mt-6 space-y-3 text-sm text-[#EAECF0]">
                   {[
                     "Unlimited international clients (USD, AUD, GBP, EUR)",
+                    "Unlimited shifts, auto-standup emails & client invoices",
                     "Auto-create & share Google Drive standup docs to boss email",
                     "Unlimited permanent standup & shift archive",
                     "1-click Quarterly BIR / Tax CSV export with live FX rates",
-                    "Printable Wise & SWIFT client invoice sheets with TIN",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#6CE9A6]" />
@@ -295,6 +353,31 @@ export default function MarketingLandingPage() {
                 Start with Pro
               </Link>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ Section for Users & Search Engines */}
+      <section className="border-t border-[#EAECF0] bg-white py-16">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6">
+          <div className="text-center">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#667085]">
+              Questions
+            </div>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#101828]">
+              Frequently asked questions
+            </h2>
+          </div>
+
+          <div className="mt-10 divide-y divide-[#EAECF0] rounded-xl border border-[#EAECF0] bg-[#FAFAFB]">
+            {FAQS.map((item) => (
+              <div key={item.q} className="p-6">
+                <h3 className="text-sm font-bold text-[#101828]">{item.q}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#475467]">
+                  {item.a}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

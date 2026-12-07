@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Download,
@@ -41,6 +42,7 @@ export function EarningsLedgerClient({
   fxRates,
   proProductId,
 }: EarningsLedgerClientProps) {
+  const router = useRouter();
   const [invoices, setInvoices] = useState<InvoiceWithClient[]>(initialInvoices);
   const [activeInvoice, setActiveInvoice] = useState<InvoiceWithClient | null>(
     null
@@ -112,10 +114,15 @@ export function EarningsLedgerClient({
     startTransition(async () => {
       const res = await generateInvoiceFromShifts({ clientId, shiftIds });
       if (!res.success || !res.data) {
-        setBanner({
-          type: "error",
-          text: res.error ?? "Could not generate invoice.",
-        });
+        if (res.requiresUpgrade) {
+          setUpgradeReason(res.error);
+          setUpgradeOpen(true);
+        } else {
+          setBanner({
+            type: "error",
+            text: res.error ?? "Could not generate invoice.",
+          });
+        }
         return;
       }
       setInvoices((prev) => [res.data!.invoice, ...prev]);
@@ -124,6 +131,7 @@ export function EarningsLedgerClient({
         type: "success",
         text: `Invoice ${res.data.invoice.invoice_number} generated with live FX rate.`,
       });
+      router.refresh();
     });
   }
 
