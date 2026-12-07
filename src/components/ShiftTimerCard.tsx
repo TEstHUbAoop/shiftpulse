@@ -9,7 +9,9 @@ import {
   ClipboardCopy,
   ExternalLink,
   FileText,
+  Layers,
   Link2,
+  Loader2,
   Mail,
   Mic,
   MicOff,
@@ -86,6 +88,21 @@ const ROLE_WORK_PACKS: Record<string, string[]> = {
   ],
 };
 
+const COMMON_WORK_APPS = [
+  "Gmail",
+  "Slack",
+  "Google Sheets",
+  "Google Docs",
+  "Shopify",
+  "Notion",
+  "Zendesk",
+  "Figma",
+  "HubSpot",
+  "VS Code",
+  "Canva",
+  "Zoom",
+];
+
 interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
@@ -148,6 +165,11 @@ export function ShiftTimerCard({
   const [draftSaveState, setDraftSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [selectedRolePack, setSelectedRolePack] = useState<string>("Executive VA");
   const [isListeningVoice, setIsListeningVoice] = useState(false);
+  const [selectedTools, setSelectedTools] = useState<string[]>([]);
+  const [customToolInput, setCustomToolInput] = useState("");
+  const [aiTone, setAiTone] = useState<"executive" | "concise">("executive");
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const [aiBadge, setAiBadge] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   function handleVoiceDictation() {
@@ -196,17 +218,96 @@ export function ShiftTimerCard({
     recognition.start();
   }
 
-  function handleAutoWriteSummary() {
-    const doneLabels = tasks.filter((t) => t.done).map((t) => t.label);
-    const lines: string[] = [];
-    if (doneLabels.length > 0) {
-      lines.push(`Completed ${doneLabels.length} key deliverables: ${doneLabels.join("; ")}.`);
+  function toggleTool(tool: string) {
+    setSelectedTools((prev) =>
+      prev.includes(tool) ? prev.filter((item) => item !== tool) : [...prev, tool]
+    );
+  }
+
+  function handleAddCustomTool(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = customToolInput.trim();
+    if (!trimmed) return;
+    if (!selectedTools.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
+      setSelectedTools((prev) => [...prev, trimmed]);
     }
-    if (checkins.length > 0) {
-      lines.push(`Logged ${checkins.length} verified Pulse Check-ins during this shift (${presenceScore}% active presence).`);
+    setCustomToolInput("");
+  }
+
+  async function handleAiSummarize() {
+    setIsSummarizing(true);
+    setFeedback(null);
+    setAiBadge(null);
+
+    try {
+      const res = await fetch("/api/ai/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientName:
+            selectedClient?.company_name ||
+            selectedClient?.client_name ||
+            "Client",
+          rolePack: selectedRolePack,
+          durationMinutes: Math.round(elapsedSeconds / 60),
+          presenceScore,
+          tasks: tasks.map((t) => ({ label: t.label, done: t.done })),
+          checkins: checkins.map((c) => ({
+            note: c.note,
+            timestamp: c.timestamp,
+            proof_url: c.proof_url ?? null,
+          })),
+          toolsUsed: selectedTools,
+          rawNotes: handoffNote,
+          tone: aiTone,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        summary?: string;
+        suggestedDeliverables?: string[];
+        engine?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.summary) {
+        setFeedback({
+          type: "error",
+          message: data.error ?? "Unable to summarize shift notes right now.",
+        });
+        return;
+      }
+
+      setHandoffNote(data.summary);
+
+      // If the user hadn't added deliverables yet, auto-populate from rough notes / pulse check-ins
+      if (
+        tasks.length === 0 &&
+        Array.isArray(data.suggestedDeliverables) &&
+        data.suggestedDeliverables.length > 0
+      ) {
+        setTasks(
+          data.suggestedDeliverables.map((label, idx) => ({
+            id: `ai-task-${Date.now()}-${idx}`,
+            label,
+            done: true,
+          }))
+        );
+      }
+
+      setAiBadge(
+        data.engine === "gemini" || data.engine === "openai"
+          ? "Polished with ShiftPulse AI"
+          : "Structured with ShiftPulse Smart AI"
+      );
+    } catch {
+      setFeedback({
+        type: "error",
+        message: "Network error while generating AI summary. Please try again.",
+      });
+    } finally {
+      setIsSummarizing(false);
     }
-    lines.push("All priority items are up to date and ready for client review. No open blockers.");
-    setHandoffNote(lines.join("\n"));
   }
 
   // Auto-save deliverables & handoff note to Supabase per-user during an active shift
@@ -357,6 +458,8 @@ export function ShiftTimerCard({
       setTasks([]);
       setCheckins([]);
       setHandoffNote("");
+      setSelectedTools([]);
+      setAiBadge(null);
       setPresenceScore(100);
       setPresenceConfirmedCount(0);
       setSwitchTargetId("");
@@ -512,6 +615,8 @@ export function ShiftTimerCard({
       setTasks([]);
       setCheckins([]);
       setHandoffNote("");
+      setSelectedTools([]);
+      setAiBadge(null);
     });
   }
 
@@ -1014,7 +1119,18 @@ export function ShiftTimerCard({
                 >
                   Handoff Note &amp; Priorities
                 </label>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <select
+                    aria-label="AI summary tone"
+                    value={aiTone}
+                    onChange={(e) =>
+                      setAiTone(e.target.value as "executive" | "concise")
+                    }
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 outline-none"
+                  >
+                    <option value="executive">Executive</option>
+                    <option value="concise">Concise</option>
+                  </select>
                   <button
                     type="button"
                     onClick={handleVoiceDictation}
@@ -1038,11 +1154,21 @@ export function ShiftTimerCard({
                   </button>
                   <button
                     type="button"
-                    onClick={handleAutoWriteSummary}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                    onClick={handleAiSummarize}
+                    disabled={isSummarizing}
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-60"
                   >
-                    <Sparkles className="h-3 w-3" />
-                    Auto-Write
+                    {isSummarizing ? (
+                      <>
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Summarizing...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3 w-3 text-emerald-600" />
+                        AI Summarize
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -1050,10 +1176,81 @@ export function ShiftTimerCard({
                 id="handoff-note"
                 rows={5}
                 value={handoffNote}
-                onChange={(e) => setHandoffNote(e.target.value)}
-                placeholder="Tap Speak Note or Auto-Write above, or type any notes for your client..."
+                onChange={(e) => {
+                  setHandoffNote(e.target.value);
+                  if (aiBadge) setAiBadge(null);
+                }}
+                placeholder="Type rough notes, tap Speak Note, or select apps below, then click AI Summarize to generate a client-ready standup..."
                 className="mt-2.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900"
               />
+              {aiBadge && (
+                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                  <Sparkles className="h-3 w-3" />
+                  {aiBadge}
+                </p>
+              )}
+
+              {/* Apps & Tools Used This Shift (Privacy-first 1-tap stack tagging) */}
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    <Layers className="h-3.5 w-3.5 text-emerald-600" />
+                    Apps &amp; Tools Used ({selectedTools.length})
+                  </span>
+                  <span className="text-[10px] text-slate-500">
+                    Included in AI summary
+                  </span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {COMMON_WORK_APPS.map((app) => {
+                    const active = selectedTools.includes(app);
+                    return (
+                      <button
+                        key={app}
+                        type="button"
+                        onClick={() => toggleTool(app)}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                          active
+                            ? "border-emerald-500 bg-emerald-600 text-white shadow-xs"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-100"
+                        }`}
+                      >
+                        {active ? `✓ ${app}` : `+ ${app}`}
+                      </button>
+                    );
+                  })}
+                  {selectedTools
+                    .filter((t) => !COMMON_WORK_APPS.includes(t))
+                    .map((customApp) => (
+                      <button
+                        key={customApp}
+                        type="button"
+                        onClick={() => toggleTool(customApp)}
+                        className="rounded-full border border-emerald-500 bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white shadow-xs transition hover:bg-emerald-700"
+                      >
+                        ✓ {customApp}
+                      </button>
+                    ))}
+                </div>
+                <form
+                  onSubmit={handleAddCustomTool}
+                  className="mt-2.5 flex gap-1.5"
+                >
+                  <input
+                    type="text"
+                    value={customToolInput}
+                    onChange={(e) => setCustomToolInput(e.target.value)}
+                    placeholder="Add another app (e.g., Jira, QuickBooks, Meta Ads)..."
+                    className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    + Add App
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         </div>
