@@ -23,6 +23,7 @@ import {
   endShiftAndDispatchStandup,
   logShiftCheckin,
   recordPresencePing,
+  saveActiveShiftDraft,
   startShift,
   switchClientShift,
   type EndShiftDispatchResult,
@@ -98,7 +99,31 @@ export function ShiftTimerCard({
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<string | undefined>();
   const [copiedKey, setCopiedKey] = useState<"url" | "slack" | null>(null);
+  const [draftSaveState, setDraftSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [isPending, startTransition] = useTransition();
+
+  // Auto-save deliverables & handoff note to Supabase per-user during an active shift
+  useEffect(() => {
+    if (!activeShift) {
+      setDraftSaveState("idle");
+      return;
+    }
+
+    setDraftSaveState("saving");
+    const timer = setTimeout(() => {
+      saveActiveShiftDraft({
+        shiftId: activeShift.id,
+        completedTasks: tasks,
+        handoffNote,
+      }).then((res) => {
+        if (res.success) {
+          setDraftSaveState("saved");
+        }
+      });
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, [activeShift, tasks, handoffNote]);
 
   useEffect(() => {
     setActiveShift(initialActiveShift);
@@ -757,9 +782,19 @@ export function ShiftTimerCard({
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Shift Deliverables
                 </h3>
-                <span className="tabular-mono text-xs text-slate-500">
-                  {tasks.filter((t) => t.done).length} checked
-                </span>
+                <div className="flex items-center gap-2.5 text-xs">
+                  {activeShift && draftSaveState === "saving" && (
+                    <span className="text-slate-400">Auto-saving...</span>
+                  )}
+                  {activeShift && draftSaveState === "saved" && (
+                    <span className="font-medium text-emerald-600">
+                      Saved to cloud ✓
+                    </span>
+                  )}
+                  <span className="tabular-mono text-slate-500">
+                    {tasks.filter((t) => t.done).length} checked
+                  </span>
+                </div>
               </div>
 
               <form onSubmit={handleAddTask} className="mt-2.5 flex gap-2">

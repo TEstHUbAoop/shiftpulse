@@ -701,3 +701,44 @@ export async function switchClientShift(input: {
     },
   };
 }
+
+const draftSchema = z.object({
+  shiftId: z.string().uuid(),
+  completedTasks: z.array(taskSchema),
+  handoffNote: z.string().max(4000).optional().default(""),
+});
+
+export async function saveActiveShiftDraft(
+  input: z.infer<typeof draftSchema>
+): Promise<ActionResult> {
+  const parsed = draftSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, error: "Invalid draft payload." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const { error } = await supabase
+    .from("shifts")
+    .update({
+      completed_tasks: parsed.data.completedTasks,
+      handoff_note: parsed.data.handoffNote || null,
+    })
+    .eq("id", parsed.data.shiftId)
+    .eq("user_id", user.id)
+    .eq("is_locked", false)
+    .is("ended_at", null);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true };
+}
