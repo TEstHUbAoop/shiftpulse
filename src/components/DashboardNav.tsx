@@ -180,7 +180,7 @@ export function DashboardNav({
                 {displayName}
               </div>
               <div className="truncate text-[11px] text-slate-400">
-                {userEmail}
+                {planTier === "pro" ? "Pro Member" : "Starter Account"}
               </div>
             </div>
           </div>

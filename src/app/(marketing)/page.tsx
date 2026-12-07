@@ -104,8 +104,8 @@ const CAPABILITIES = [
 
 const FAQS = [
   {
-    q: "How does a client know their remote worker is genuinely working without screenshots?",
-    a: "During a shift, the worker logs timestamped Pulse Check-ins with short progress notes and optional proof links (Google Docs, Loom videos, Figma boards, Shopify tickets, or GitHub PRs). When the shift ends, the client receives a verified timeline and clicks Approve Shift to confirm the hours for billing.",
+    q: "Does ShiftPulse take screenshots or record my webcam?",
+    a: "Never. Unlike traditional desktop surveillance trackers, ShiftPulse protects your privacy and your clients' NDAs by using verified timestamps, Pulse Check-ins, and automated standup reports instead of screen monitoring.",
   },
   {
     q: "Do subscribers need to download a desktop app that runs in the background?",
@@ -264,10 +264,9 @@ export default function MarketingLandingPage() {
               Fair to the client. Respectful to the remote worker.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              Old screenshot apps like Timeproof, Time Doctor, and Hubstaff
-              invade privacy without proving real output. ShiftPulse replaces
-              surveillance with verified work check-ins and 1-click client
-              sign-off.
+              Traditional screenshot monitoring tools invade privacy without
+              proving real output. ShiftPulse replaces background surveillance
+              with verified work check-ins and 1-click client sign-off.
             </p>
           </div>
 
@@ -278,7 +277,7 @@ export default function MarketingLandingPage() {
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <th className="px-6 py-4">Category</th>
                     <th className="px-6 py-4 text-red-600">
-                      Legacy Trackers (Timeproof / Hubstaff)
+                      Traditional Screenshot Trackers
                     </th>
                     <th className="px-6 py-4 text-emerald-700">
                       ShiftPulse (Verified Proof-of-Work)
