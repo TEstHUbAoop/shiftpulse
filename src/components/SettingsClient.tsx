@@ -43,6 +43,39 @@ export function SettingsClient({
   const [bankPayoutDetails, setBankPayoutDetails] = useState(
     profile.bank_payout_details ?? ""
   );
+  const [payoutMethod, setPayoutMethod] = useState("Wise");
+  const [payoutAccountName, setPayoutAccountName] = useState(
+    profile.full_name ?? ""
+  );
+  const [payoutEmailOrBank, setPayoutEmailOrBank] = useState("");
+  const [payoutAccountNumber, setPayoutAccountNumber] = useState("");
+  const [payoutRoutingSwift, setPayoutRoutingSwift] = useState("");
+
+  function applyStructuredPayout(next: {
+    method?: string;
+    accountName?: string;
+    emailOrBank?: string;
+    accountNumber?: string;
+    routingSwift?: string;
+  }) {
+    const method = next.method ?? payoutMethod;
+    const accName = next.accountName ?? payoutAccountName;
+    const emailOrBank = next.emailOrBank ?? payoutEmailOrBank;
+    const accNum = next.accountNumber ?? payoutAccountNumber;
+    const swift = next.routingSwift ?? payoutRoutingSwift;
+
+    const lines = [
+      `Payment Method: ${method}`,
+      accName.trim() ? `Account Name: ${accName.trim()}` : null,
+      emailOrBank.trim()
+        ? `${method === "Local Bank / SWIFT" ? "Bank Name" : `${method} Email`}: ${emailOrBank.trim()}`
+        : null,
+      accNum.trim() ? `Account Number: ${accNum.trim()}` : null,
+      swift.trim() ? `Routing (ACH) / SWIFT: ${swift.trim()}` : null,
+    ].filter(Boolean);
+
+    setBankPayoutDetails(lines.join("\n"));
+  }
   const [driveConnected, setDriveConnected] = useState(
     profile.google_drive_connected
   );
@@ -241,23 +274,141 @@ export function SettingsClient({
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Wise / SWIFT / Local Bank Payout Details
-              </label>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Printed automatically at the bottom of your generated client
-                invoices.
-              </p>
-              <textarea
-                rows={4}
-                value={bankPayoutDetails}
-                onChange={(e) => setBankPayoutDetails(e.target.value)}
-                placeholder={
-                  "Wise Email: juan@example.com\nAccount Name: Juan Dela Cruz\nUSD Routing (ACH): 026073150\nBank SWIFT: BOPIPHMM (BPI)"
-                }
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900"
-              />
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div>
+                <div className="text-xs font-bold text-slate-900">
+                  Payout Details Builder (Auto-Formatted on Invoices)
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Fill in your account details below and ShiftPulse automatically
+                  formats the payment block printed on every client invoice.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600">
+                    Payout Method
+                  </label>
+                  <select
+                    value={payoutMethod}
+                    onChange={(e) => {
+                      setPayoutMethod(e.target.value);
+                      applyStructuredPayout({ method: e.target.value });
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-slate-900"
+                  >
+                    <option value="Wise">Wise (USD / AUD / GBP / EUR)</option>
+                    <option value="Local Bank / SWIFT">Local PH Bank (BPI / BDO / UnionBank)</option>
+                    <option value="Payoneer">Payoneer</option>
+                    <option value="PayPal">PayPal</option>
+                    <option value="GCash / Maya">GCash / Maya</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600">
+                    Account Holder Name
+                  </label>
+                  <input
+                    type="text"
+                    value={payoutAccountName}
+                    onChange={(e) => {
+                      setPayoutAccountName(e.target.value);
+                      applyStructuredPayout({ accountName: e.target.value });
+                    }}
+                    placeholder={fullName || "Juan Dela Cruz"}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600">
+                    {payoutMethod === "Local Bank / SWIFT"
+                      ? "Bank Name (e.g. BPI, BDO, UnionBank)"
+                      : `${payoutMethod} Email / Handle`}
+                  </label>
+                  <input
+                    type="text"
+                    value={payoutEmailOrBank}
+                    onChange={(e) => {
+                      setPayoutEmailOrBank(e.target.value);
+                      applyStructuredPayout({ emailOrBank: e.target.value });
+                    }}
+                    placeholder={
+                      payoutMethod === "Local Bank / SWIFT"
+                        ? "Bank of the Philippine Islands (BPI)"
+                        : "you@email.com"
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600">
+                    Account Number / IBAN
+                  </label>
+                  <input
+                    type="text"
+                    value={payoutAccountNumber}
+                    onChange={(e) => {
+                      setPayoutAccountNumber(e.target.value);
+                      applyStructuredPayout({ accountNumber: e.target.value });
+                    }}
+                    placeholder="0000-0000-0000"
+                    className="tabular-mono mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600">
+                  Routing (ACH) / SWIFT Code
+                </label>
+                <input
+                  type="text"
+                  value={payoutRoutingSwift}
+                  onChange={(e) => {
+                    setPayoutRoutingSwift(e.target.value);
+                    applyStructuredPayout({ routingSwift: e.target.value });
+                  }}
+                  placeholder="026073150 or BOPIPHMM"
+                  className="tabular-mono mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-slate-900"
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[
+                    { label: "BPI (BOPIPHMM)", val: "BOPIPHMM" },
+                    { label: "UnionBank (UBPHPHMM)", val: "UBPHPHMM" },
+                    { label: "BDO (BNORPHMM)", val: "BNORPHMM" },
+                    { label: "Wise USD ACH", val: "026073150" },
+                  ].map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => {
+                        setPayoutRoutingSwift(chip.val);
+                        applyStructuredPayout({ routingSwift: chip.val });
+                      }}
+                      className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                    >
+                      + {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600">
+                  Formatted Invoice Preview (editable)
+                </label>
+                <textarea
+                  rows={4}
+                  value={bankPayoutDetails}
+                  onChange={(e) => setBankPayoutDetails(e.target.value)}
+                  placeholder="Your formatted payout details appear here automatically as you type above..."
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-slate-900"
+                />
+              </div>
             </div>
 
             <div className="flex justify-end border-t border-slate-200 pt-4">
