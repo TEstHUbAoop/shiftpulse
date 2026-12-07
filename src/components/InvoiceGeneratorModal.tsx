@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Printer, X, CheckCircle2, ShieldCheck } from "lucide-react";
 import { formatCurrency, formatRateUnit } from "@/lib/fx";
 import { BrandMark } from "@/components/BrandMark";
@@ -19,6 +20,15 @@ export function InvoiceGeneratorModal({
   profile,
   onClose,
 }: InvoiceGeneratorModalProps) {
+  useEffect(() => {
+    if (!invoice) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [invoice, onClose]);
+
   if (!invoice) return null;
 
   const billingCurrency = invoice.clients?.billing_currency ?? "USD";
@@ -32,14 +42,18 @@ export function InvoiceGeneratorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="invoice-sheet-title"
+      onClick={onClose}
     >
-      <div className="print-only-sheet w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl">
-        {/* Top Action Bar (hidden when printing) */}
-        <div className="no-print flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-3.5">
+      <div
+        className="print-only-sheet flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Sticky Top Action Bar (always visible, hidden when printing) */}
+        <div className="no-print flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-3.5">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             <span>Commercial Invoice Sheet</span>
@@ -56,19 +70,22 @@ export function InvoiceGeneratorModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-900"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
               aria-label="Close invoice modal"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
+              Close
             </button>
           </div>
         </div>
 
-        {/* Branded Navy Accent Top Strip */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#0F172A] via-[#059669] to-[#0284C7]" />
+        {/* Scrollable Invoice Content */}
+        <div className="overflow-y-auto">
+          {/* Branded Navy Accent Top Strip */}
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#0F172A] via-[#059669] to-[#0284C7]" />
 
-        {/* Printable Commercial Invoice Body (US / International Standard) */}
-        <div className="p-8 sm:p-10">
+          {/* Printable Commercial Invoice Body (US / International Standard) */}
+          <div className="p-8 sm:p-10">
           {/* Header: Brand Logo + Invoice Metadata */}
           <div className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-7">
             <div className="flex items-center gap-3">
@@ -258,6 +275,7 @@ export function InvoiceGeneratorModal({
             </span>
             <span>Thank you for your business.</span>
           </div>
+        </div>
         </div>
       </div>
     </div>

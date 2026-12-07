@@ -159,7 +159,8 @@ export async function generateInvoiceFromShifts(
         company_name,
         contact_email,
         billing_currency,
-        hourly_rate
+        hourly_rate,
+        rate_type
       )
     `
     )

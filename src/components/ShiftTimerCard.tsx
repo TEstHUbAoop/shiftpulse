@@ -814,6 +814,33 @@ export function ShiftTimerCard({
                 </button>
               </form>
 
+              {/* 1-Click Quick Deliverable Chips (zero typing needed) */}
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {[
+                  "Cleared inbox & client messages",
+                  "Handled customer support tickets",
+                  "Updated CRM / orders tracker",
+                  "Completed daily operations tasks",
+                  "Attended client sync / review",
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      if (!tasks.some((t) => t.label === preset)) {
+                        setTasks((prev) => [
+                          ...prev,
+                          { id: `task-${Date.now()}-${Math.random()}`, label: preset, done: true },
+                        ]);
+                      }
+                    }}
+                    className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                  >
+                    + {preset}
+                  </button>
+                ))}
+              </div>
+
               {tasks.length === 0 ? (
                 <div className="mt-3 rounded-lg border border-dashed border-slate-300 px-4 py-5 text-center text-xs text-slate-500">
                   Add tasks completed during this shift for your standup
