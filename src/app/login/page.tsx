@@ -8,9 +8,6 @@ import { createClient } from "@/lib/supabase/client";
 import { isDisposableEmail } from "@/lib/plans";
 import { BrandMark } from "@/components/BrandMark";
 
-const GOOGLE_AUTH_ENABLED =
-  process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true";
-
 function GoogleIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -118,14 +115,6 @@ function LoginForm() {
   }
 
   async function handleGoogleSignIn() {
-    if (!GOOGLE_AUTH_ENABLED) {
-      setFeedback({
-        type: "error",
-        text: "Google sign-in is currently disabled. Please sign in with your email and password below.",
-      });
-      return;
-    }
-
     setLoading(true);
     setFeedback(null);
     const supabase = createClient();
@@ -145,7 +134,15 @@ function LoginForm() {
 
     if (error) {
       setLoading(false);
-      setFeedback({ type: "error", text: error.message });
+      const isDisabled = error.message
+        .toLowerCase()
+        .includes("provider is not enabled");
+      setFeedback({
+        type: "error",
+        text: isDisabled
+          ? "Google sign-in needs to be toggled ON in Supabase Dashboard → Authentication → Providers → Google. You can sign in with email & password below right now."
+          : error.message,
+      });
     }
   }
 
@@ -225,37 +222,33 @@ function LoginForm() {
             </div>
           )}
 
-          {GOOGLE_AUTH_ENABLED && (
-            <>
-              <div className="mt-6 space-y-2.5">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handleGoogleSignIn}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50"
-                >
-                  <GoogleIcon />
-                  Continue with Google
-                </button>
+          <div className="mt-6 space-y-2.5">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleGoogleSignIn}
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-xs transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              <GoogleIcon />
+              Continue with Google
+            </button>
 
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={includeDriveScope}
-                    onChange={(e) => setIncludeDriveScope(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-emerald-600"
-                  />
-                  <span>Include Google Drive permission for auto-shared docs</span>
-                </label>
-              </div>
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+              <input
+                type="checkbox"
+                checked={includeDriveScope}
+                onChange={(e) => setIncludeDriveScope(e.target.checked)}
+                className="h-3.5 w-3.5 accent-emerald-600"
+              />
+              <span>Include Google Drive permission for auto-shared docs</span>
+            </label>
+          </div>
 
-              <div className="my-6 flex items-center gap-3">
-                <div className="h-px flex-1 bg-slate-200" />
-                <span className="text-xs text-slate-400">or</span>
-                <div className="h-px flex-1 bg-slate-200" />
-              </div>
-            </>
-          )}
+          <div className="my-6 flex items-center gap-3">
+            <div className="h-px flex-1 bg-slate-200" />
+            <span className="text-xs text-slate-400">or</span>
+            <div className="h-px flex-1 bg-slate-200" />
+          </div>
 
           <form onSubmit={handleEmailAuth} className="mt-6 space-y-4">
             {mode === "signup" && (
