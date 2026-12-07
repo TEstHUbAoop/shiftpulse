@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -10,6 +11,7 @@ import { FREE_LIMITS, getStartOfCurrentMonthISO } from "@/lib/plans";
 import type {
   CompletedTask,
   EmailDeliveryStatus,
+  PresencePing,
   RateType,
   ShiftCheckin,
 } from "@/types/database";
@@ -176,6 +178,9 @@ export async function endShiftAndDispatchStandup(
       client_id,
       started_at,
       ended_at,
+      checkins,
+      presence_pings,
+      presence_score,
       public_standup_token,
       clients (
         id,
@@ -186,6 +191,7 @@ export async function endShiftAndDispatchStandup(
         billing_currency,
         hourly_rate,
         rate_type,
+        report_frequency,
         auto_email_standup,
         auto_drive_share
       )
@@ -296,7 +302,21 @@ export async function endShiftAndDispatchStandup(
     }
   }
 
-  // 3. Persist completed shift record
+  // 3. Compute tamper-proof SHA-256 audit hash & lock shift record permanently
+  const auditPayload = JSON.stringify({
+    shiftId: shift.id,
+    userId: user.id,
+    clientId: shift.client_id,
+    startedAt: shift.started_at,
+    endedAt,
+    durationMinutes,
+    presenceScore: shift.presence_score ?? 100,
+    presencePings: shift.presence_pings ?? [],
+    checkins: shift.checkins ?? [],
+    completedTasks: parsed.data.completedTasks,
+  });
+  const auditHash = createHash("sha256").update(auditPayload).digest("hex");
+
   const { error: updateErr } = await supabase
     .from("shifts")
     .update({
@@ -306,9 +326,12 @@ export async function endShiftAndDispatchStandup(
       handoff_note: parsed.data.handoffNote || null,
       email_delivery_status: emailDeliveryStatus,
       drive_file_url: driveFileUrl,
+      audit_hash: auditHash,
+      is_locked: true,
     })
     .eq("id", shift.id)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .eq("is_locked", false);
 
   if (updateErr) {
     return {
@@ -554,4 +577,127 @@ export async function approvePublicStandup(
   revalidatePath(`/standup/${token}`);
   revalidatePath("/dashboard");
   return { success: true, data: { approvedAt: String(data) } };
+}
+
+const presencePingSchema = z.object({
+  shiftId: z.string().uuid(),
+  status: z.enum(["confirmed", "missed"]),
+  source: z.enum(["prompt", "auto_activity"]).default("prompt"),
+});
+
+export async function recordPresencePing(
+  input: z.infer<typeof presencePingSchema>
+): Promise<ActionResult<{ presencePings: PresencePing[]; presenceScore: number }>> {
+  const parsed = presencePingSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, error: "Invalid presence ping." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const { data: shift } = await supabase
+    .from("shifts")
+    .select("id, presence_pings, ended_at, is_locked")
+    .eq("id", parsed.data.shiftId)
+    .eq("user_id", user.id)
+    .single();
+
+  if (!shift || shift.ended_at || shift.is_locked) {
+    return { success: false, error: "Active shift not found." };
+  }
+
+  const existing: PresencePing[] = Array.isArray(shift.presence_pings)
+    ? (shift.presence_pings as PresencePing[])
+    : [];
+
+  const nextPing: PresencePing = {
+    id: `ping-${Date.now()}`,
+    timestamp: new Date().toISOString(),
+    status: parsed.data.status,
+    source: parsed.data.source,
+  };
+
+  const updated = [...existing, nextPing];
+  const confirmedCount = updated.filter((p) => p.status === "confirmed").length;
+  const presenceScore = Math.round((confirmedCount / updated.length) * 100);
+
+  const { error } = await supabase
+    .from("shifts")
+    .update({
+      presence_pings: updated,
+      presence_score: presenceScore,
+    })
+    .eq("id", shift.id)
+    .eq("user_id", user.id)
+    .eq("is_locked", false);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return {
+    success: true,
+    data: { presencePings: updated, presenceScore },
+  };
+}
+
+export async function switchClientShift(input: {
+  currentShiftId: string;
+  nextClientId: string;
+  completedTasks: CompletedTask[];
+  handoffNote: string;
+}): Promise<ActionResult<{ newShiftId: string; newStartedAt: string }>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("plan_tier")
+    .eq("id", user.id)
+    .single();
+
+  if (profile?.plan_tier !== "pro") {
+    return {
+      success: false,
+      requiresUpgrade: true,
+      error:
+        "1-Click Switch Client is a ShiftPulse Pro feature for multi-client contractors.",
+    };
+  }
+
+  const endRes = await endShiftAndDispatchStandup({
+    shiftId: input.currentShiftId,
+    completedTasks: input.completedTasks,
+    handoffNote: input.handoffNote,
+  });
+
+  if (!endRes.success) {
+    return { success: false, error: endRes.error };
+  }
+
+  const startRes = await startShift({ clientId: input.nextClientId });
+  if (!startRes.success || !startRes.data) {
+    return { success: false, error: startRes.error };
+  }
+
+  return {
+    success: true,
+    data: {
+      newShiftId: startRes.data.shiftId,
+      newStartedAt: startRes.data.startedAt,
+    },
+  };
 }

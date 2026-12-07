@@ -163,12 +163,156 @@ export async function sendStandupEmail(
       };
     }
 
-    return { success: true, status: "sent" };
+    return {
+      success: true,
+      status: "sent",
+    };
   } catch (err) {
     return {
       success: false,
       status: "failed",
       error: err instanceof Error ? err.message : "Failed to dispatch email.",
+    };
+  }
+}
+
+export interface SendPeriodDigestEmailParams {
+  to: string;
+  workerName: string;
+  clientName: string;
+  companyName: string | null;
+  periodLabel: string;
+  totalShifts: number;
+  totalMinutes: number;
+  avgPresenceScore: number;
+  totalCheckins: number;
+  billingCurrency: BillingCurrency;
+  totalBillable: number;
+  deliverables: string[];
+  reportLinks: { date: string; url: string; duration: string; presence: number }[];
+}
+
+export async function sendPeriodDigestEmail(
+  params: SendPeriodDigestEmailParams
+): Promise<SendStandupEmailResult> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL || "ShiftPulse <onboarding@resend.dev>";
+
+  if (!apiKey) {
+    return {
+      success: false,
+      status: "skipped",
+      error: "RESEND_API_KEY is not configured.",
+    };
+  }
+
+  const resend = new Resend(apiKey);
+  const durationLabel = formatDurationMinutes(params.totalMinutes);
+
+  const shiftsRowsHtml = params.reportLinks
+    .map(
+      (r) =>
+        `<tr>
+          <td style="padding: 8px 12px; border-bottom: 1px solid #E4E7EC; font-size: 13px; color: #101828;">${escapeHtml(r.date)}</td>
+          <td style="padding: 8px 12px; border-bottom: 1px solid #E4E7EC; font-size: 13px; font-family: monospace; color: #101828;">${escapeHtml(r.duration)}</td>
+          <td style="padding: 8px 12px; border-bottom: 1px solid #E4E7EC; font-size: 13px; font-family: monospace; color: #067647; font-weight: 600;">${r.presence}% Active</td>
+          <td style="padding: 8px 12px; border-bottom: 1px solid #E4E7EC; text-align: right; font-size: 12px;">
+            <a href="${escapeHtml(r.url)}" style="color: #0284C7; font-weight: 600; text-decoration: none;">Inspect &amp; Approve</a>
+          </td>
+        </tr>`
+    )
+    .join("");
+
+  const deliverablesHtml =
+    params.deliverables.length > 0
+      ? params.deliverables
+          .slice(0, 15)
+          .map(
+            (d) =>
+              `<li style="margin: 0 0 6px 0; font-size: 13px; color: #101828;">&#10003; ${escapeHtml(d)}</li>`
+          )
+          .join("")
+      : `<li style="font-size: 13px; color: #475467;">Completed scheduled shift deliverables.</li>`;
+
+  const html = `
+<!DOCTYPE html>
+<html>
+  <body style="margin: 0; padding: 32px 16px; background-color: #F3F5F8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif; color: #0F172A;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 640px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden;">
+      <tr>
+        <td style="padding: 24px 28px; background-color: #0F172A; color: #FFFFFF;">
+          <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #34D399; font-weight: 700;">
+            ShiftPulse ${escapeHtml(params.periodLabel)} Digest
+          </div>
+          <h1 style="margin: 6px 0 0 0; font-size: 20px; font-weight: 700; color: #FFFFFF;">
+            ${escapeHtml(params.workerName)} &middot; ${escapeHtml(params.companyName || params.clientName)}
+          </h1>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 20px 28px; background-color: #F8FAFC; border-bottom: 1px solid #E2E8F0;">
+          <table width="100%" cellpadding="0" cellspacing="0">
+            <tr>
+              <td width="33%">
+                <div style="font-size: 11px; color: #64748B; text-transform: uppercase;">Total Logged</div>
+                <div style="font-size: 18px; font-weight: 700; font-family: monospace; color: #0F172A; margin-top: 4px;">${escapeHtml(durationLabel)} (${params.totalShifts} shifts)</div>
+              </td>
+              <td width="33%">
+                <div style="font-size: 11px; color: #64748B; text-transform: uppercase;">Active Presence</div>
+                <div style="font-size: 18px; font-weight: 700; font-family: monospace; color: #059669; margin-top: 4px;">${params.avgPresenceScore}% Verified</div>
+              </td>
+              <td width="33%">
+                <div style="font-size: 11px; color: #64748B; text-transform: uppercase;">Billable Total</div>
+                <div style="font-size: 18px; font-weight: 700; font-family: monospace; color: #0F172A; margin-top: 4px;">${escapeHtml(formatCurrency(params.totalBillable, params.billingCurrency))}</div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 24px 28px;">
+          <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 10px;">
+            Key Deliverables Shipped (${params.totalCheckins} Pulse Check-ins)
+          </div>
+          <ul style="list-style: none; padding: 0; margin: 0 0 22px 0;">
+            ${deliverablesHtml}
+          </ul>
+
+          <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 10px;">
+            Tamper-Locked Shift Breakdown
+          </div>
+          <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #E2E8F0; border-radius: 8px; border-collapse: collapse;">
+            ${shiftsRowsHtml}
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 16px 28px; border-top: 1px solid #E2E8F0; font-size: 12px; color: #64748B;">
+          Tamper-locked by ShiftPulse Server Timestamps. Zero spyware, no login required to inspect or approve shifts.
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  try {
+    const { error } = await resend.emails.send({
+      from: fromEmail,
+      to: [params.to],
+      subject: `[${params.periodLabel} Report] ${params.workerName} (${durationLabel}, ${params.avgPresenceScore}% Active)`,
+      html,
+    });
+
+    if (error) {
+      return { success: false, status: "failed", error: error.message };
+    }
+    return { success: true, status: "sent" };
+  } catch (err) {
+    return {
+      success: false,
+      status: "failed",
+      error: err instanceof Error ? err.message : "Failed to send digest.",
     };
   }
 }

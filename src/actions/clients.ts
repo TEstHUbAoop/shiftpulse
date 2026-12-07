@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 import { FREE_LIMITS } from "@/lib/plans";
+import { sendPeriodDigestEmail } from "@/lib/email";
+import { calculateShiftBillable, formatDurationMinutes } from "@/lib/fx";
+import type { CompletedTask, RateType, ShiftCheckin } from "@/types/database";
 
 const clientInputSchema = z.object({
   client_name: z.string().trim().min(1, "Client name is required.").max(120),
@@ -12,6 +15,9 @@ const clientInputSchema = z.object({
   client_timezone: z.string().trim().min(2, "Select a client timezone."),
   billing_currency: z.enum(["USD", "AUD", "GBP", "EUR"]),
   rate_type: z.enum(["hourly", "daily", "biweekly", "monthly"]).default("hourly"),
+  report_frequency: z
+    .enum(["per_shift", "weekly", "biweekly", "monthly"])
+    .default("per_shift"),
   hourly_rate: z.coerce
     .number()
     .min(0, "Rate cannot be negative.")
@@ -107,6 +113,7 @@ export async function createClientRecord(
     client_timezone: parsed.data.client_timezone,
     billing_currency: parsed.data.billing_currency,
     rate_type: parsed.data.rate_type,
+    report_frequency: parsed.data.report_frequency,
     hourly_rate: parsed.data.hourly_rate,
     auto_email_standup: isPro ? parsed.data.auto_email_standup : false,
     auto_drive_share: isPro ? parsed.data.auto_drive_share : false,
@@ -155,8 +162,7 @@ export async function updateClientRecord(
     return {
       success: false,
       requiresUpgrade: true,
-      error:
-        "Automated Boss Standup Emails requires ShiftPulse Pro.",
+      error: "Automated Boss Standup Emails requires ShiftPulse Pro.",
     };
   }
 
@@ -177,6 +183,7 @@ export async function updateClientRecord(
       client_timezone: parsed.data.client_timezone,
       billing_currency: parsed.data.billing_currency,
       rate_type: parsed.data.rate_type,
+      report_frequency: parsed.data.report_frequency,
       hourly_rate: parsed.data.hourly_rate,
       auto_email_standup: isPro ? parsed.data.auto_email_standup : false,
       auto_drive_share: isPro ? parsed.data.auto_drive_share : false,
@@ -192,5 +199,141 @@ export async function updateClientRecord(
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/clients");
   revalidatePath("/dashboard/schedule");
+  return { success: true };
+}
+
+export async function sendClientPeriodDigest(
+  clientId: string
+): Promise<ClientActionResult> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, plan_tier")
+    .eq("id", user.id)
+    .single();
+
+  if (profile?.plan_tier !== "pro") {
+    return {
+      success: false,
+      requiresUpgrade: true,
+      error:
+        "Sending Weekly, 15-Day, or Monthly Executive Digest emails is a ShiftPulse Pro feature.",
+    };
+  }
+
+  const { data: client } = await supabase
+    .from("clients")
+    .select("*")
+    .eq("id", clientId)
+    .eq("user_id", user.id)
+    .single();
+
+  if (!client) {
+    return { success: false, error: "Client not found." };
+  }
+
+  const freq = client.report_frequency || "weekly";
+  const daysBack = freq === "monthly" ? 30 : freq === "biweekly" ? 15 : 7;
+  const periodLabel =
+    freq === "monthly" ? "Monthly" : freq === "biweekly" ? "15-Day" : "Weekly";
+  const sinceIso = new Date(
+    Date.now() - daysBack * 24 * 60 * 60 * 1000
+  ).toISOString();
+
+  const { data: shifts } = await supabase
+    .from("shifts")
+    .select("*")
+    .eq("user_id", user.id)
+    .eq("client_id", client.id)
+    .not("ended_at", "is", null)
+    .gte("ended_at", sinceIso)
+    .order("ended_at", { ascending: false });
+
+  if (!shifts || shifts.length === 0) {
+    return {
+      success: false,
+      error: `No completed shifts found in the last ${daysBack} days for ${client.company_name || client.client_name}.`,
+    };
+  }
+
+  const totalMinutes = shifts.reduce(
+    (sum, s) => sum + (s.duration_minutes || 0),
+    0
+  );
+  const avgPresenceScore = Math.round(
+    shifts.reduce((sum, s) => sum + (s.presence_score ?? 100), 0) /
+      shifts.length
+  );
+  const totalCheckins = shifts.reduce(
+    (sum, s) =>
+      sum +
+      (Array.isArray(s.checkins) ? (s.checkins as ShiftCheckin[]).length : 0),
+    0
+  );
+  const totalBillable = shifts.reduce(
+    (sum, s) =>
+      sum +
+      calculateShiftBillable(
+        s.duration_minutes || 0,
+        Number(client.hourly_rate),
+        (client.rate_type as RateType) || "hourly"
+      ),
+    0
+  );
+
+  const deliverables: string[] = [];
+  for (const s of shifts) {
+    const tasks = Array.isArray(s.completed_tasks)
+      ? (s.completed_tasks as CompletedTask[])
+      : [];
+    for (const t of tasks) {
+      if (t.done) deliverables.push(t.label);
+    }
+  }
+
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+  ).replace(/\/$/, "");
+
+  const res = await sendPeriodDigestEmail({
+    to: client.contact_email,
+    workerName:
+      profile?.full_name || user.email?.split("@")[0] || "ShiftPulse Worker",
+    clientName: client.client_name,
+    companyName: client.company_name,
+    periodLabel,
+    totalShifts: shifts.length,
+    totalMinutes,
+    avgPresenceScore,
+    totalCheckins,
+    billingCurrency: client.billing_currency,
+    totalBillable,
+    deliverables,
+    reportLinks: shifts.map((s) => ({
+      date: new Date(s.ended_at || s.started_at).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      }),
+      url: `${appUrl}/standup/${s.public_standup_token}`,
+      duration: formatDurationMinutes(s.duration_minutes || 0),
+      presence: s.presence_score ?? 100,
+    })),
+  });
+
+  if (!res.success) {
+    return {
+      success: false,
+      error: res.error ?? "Failed to send period digest email.",
+    };
+  }
+
   return { success: true };
 }

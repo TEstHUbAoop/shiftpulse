@@ -1,5 +1,6 @@
 export type BillingCurrency = "USD" | "AUD" | "GBP" | "EUR";
 export type RateType = "hourly" | "daily" | "biweekly" | "monthly";
+export type ReportFrequency = "per_shift" | "weekly" | "biweekly" | "monthly";
 export type PlanTier = "free" | "pro";
 export type EmailDeliveryStatus = "pending" | "sent" | "skipped" | "failed";
 export type InvoiceStatus = "draft" | "sent" | "paid";
@@ -15,6 +16,13 @@ export interface ShiftCheckin {
   timestamp: string;
   note: string;
   proof_url?: string | null;
+}
+
+export interface PresencePing {
+  id: string;
+  timestamp: string;
+  status: "confirmed" | "missed";
+  source: "prompt" | "auto_activity";
 }
 
 export interface Profile {
@@ -42,6 +50,7 @@ export interface Client {
   billing_currency: BillingCurrency;
   hourly_rate: number;
   rate_type: RateType;
+  report_frequency?: ReportFrequency;
   auto_email_standup: boolean;
   auto_drive_share: boolean;
   is_active: boolean;
@@ -57,6 +66,10 @@ export interface Shift {
   duration_minutes: number;
   completed_tasks: CompletedTask[];
   checkins?: ShiftCheckin[];
+  presence_pings?: PresencePing[];
+  presence_score?: number;
+  audit_hash?: string | null;
+  is_locked?: boolean;
   handoff_note: string | null;
   public_standup_token: string;
   email_delivery_status: EmailDeliveryStatus;
@@ -77,6 +90,7 @@ export interface ShiftWithClient extends Shift {
     | "billing_currency"
     | "hourly_rate"
     | "rate_type"
+    | "report_frequency"
     | "auto_email_standup"
     | "auto_drive_share"
   > | null;
@@ -117,6 +131,10 @@ export interface PublicStandupReport {
   duration_minutes: number;
   completed_tasks: CompletedTask[];
   checkins?: ShiftCheckin[];
+  presence_pings?: PresencePing[];
+  presence_score?: number;
+  audit_hash?: string | null;
+  is_locked?: boolean;
   handoff_note: string | null;
   public_standup_token: string;
   email_delivery_status: EmailDeliveryStatus;

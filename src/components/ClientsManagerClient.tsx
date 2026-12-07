@@ -8,14 +8,24 @@ import {
   Mail,
   Pencil,
   Plus,
+  Send,
   X,
 } from "lucide-react";
-import { createClientRecord, updateClientRecord } from "@/actions/clients";
+import {
+  createClientRecord,
+  sendClientPeriodDigest,
+  updateClientRecord,
+} from "@/actions/clients";
 import { COMMON_TIMEZONES, getCityLabel } from "@/lib/timezones";
 import { formatCurrency, formatRateUnit } from "@/lib/fx";
 import { FREE_LIMITS } from "@/lib/plans";
 import { UpgradeModal } from "@/components/UpgradeModal";
-import type { BillingCurrency, Client, RateType } from "@/types/database";
+import type {
+  BillingCurrency,
+  Client,
+  RateType,
+  ReportFrequency,
+} from "@/types/database";
 
 interface ClientsManagerClientProps {
   clients: Client[];
@@ -32,6 +42,7 @@ interface FormState {
   client_timezone: string;
   billing_currency: BillingCurrency;
   rate_type: RateType;
+  report_frequency: ReportFrequency;
   hourly_rate: string;
   auto_email_standup: boolean;
   auto_drive_share: boolean;
@@ -45,6 +56,7 @@ const EMPTY_FORM: FormState = {
   client_timezone: "America/New_York",
   billing_currency: "USD",
   rate_type: "hourly",
+  report_frequency: "per_shift",
   hourly_rate: "15.00",
   auto_email_standup: false,
   auto_drive_share: false,
@@ -90,6 +102,7 @@ export function ClientsManagerClient({
       client_timezone: client.client_timezone,
       billing_currency: client.billing_currency,
       rate_type: client.rate_type || "hourly",
+      report_frequency: client.report_frequency || "per_shift",
       hourly_rate: String(client.hourly_rate),
       auto_email_standup: client.auto_email_standup,
       auto_drive_share: client.auto_drive_share,
@@ -132,6 +145,7 @@ export function ClientsManagerClient({
         client_timezone: form.client_timezone,
         billing_currency: form.billing_currency,
         rate_type: form.rate_type,
+        report_frequency: form.report_frequency,
         hourly_rate: Number(form.hourly_rate),
         auto_email_standup: form.auto_email_standup,
         auto_drive_share: form.auto_drive_share,
@@ -279,28 +293,67 @@ export function ClientsManagerClient({
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3.5">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
-                      client.auto_email_standup
-                        ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                        : "bg-slate-100 text-slate-600 ring-slate-200"
-                    }`}
-                  >
-                    <Mail className="h-3 w-3" />
-                    Auto-Email: {client.auto_email_standup ? "On" : "Off"}
-                  </span>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+                        client.auto_email_standup
+                          ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                          : "bg-slate-100 text-slate-600 ring-slate-200"
+                      }`}
+                    >
+                      <Mail className="h-3 w-3" />
+                      {client.report_frequency === "monthly"
+                        ? "Monthly Digest"
+                        : client.report_frequency === "biweekly"
+                          ? "15-Day Digest"
+                          : client.report_frequency === "weekly"
+                            ? "Weekly Digest"
+                            : "Per Shift"}
+                    </span>
 
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
-                      client.auto_drive_share
-                        ? "bg-sky-50 text-sky-700 ring-sky-200"
-                        : "bg-slate-100 text-slate-600 ring-slate-200"
-                    }`}
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+                        client.auto_drive_share
+                          ? "bg-sky-50 text-sky-700 ring-sky-200"
+                          : "bg-slate-100 text-slate-600 ring-slate-200"
+                      }`}
+                    >
+                      <FileText className="h-3 w-3" />
+                      Drive: {client.auto_drive_share ? "On" : "Off"}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      setBanner(null);
+                      startTransition(async () => {
+                        const res = await sendClientPeriodDigest(client.id);
+                        if (!res.success) {
+                          if (res.requiresUpgrade) {
+                            setUpgradeReason(res.error);
+                            setUpgradeOpen(true);
+                          } else {
+                            setBanner({
+                              type: "error",
+                              text: res.error ?? "Failed to send digest.",
+                            });
+                          }
+                        } else {
+                          setBanner({
+                            type: "success",
+                            text: `Executive digest sent to ${client.contact_email}.`,
+                          });
+                        }
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                   >
-                    <FileText className="h-3 w-3" />
-                    Google Drive: {client.auto_drive_share ? "On" : "Off"}
-                  </span>
+                    <Send className="h-3 w-3 text-emerald-600" />
+                    Send Digest {!isPro && "(Pro)"}
+                  </button>
                 </div>
               </div>
             ))}
@@ -458,6 +511,27 @@ export function ClientsManagerClient({
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Client Report Schedule
+                </label>
+                <select
+                  value={form.report_frequency}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      report_frequency: e.target.value as ReportFrequency,
+                    })
+                  }
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                >
+                  <option value="per_shift">Every Shift (End-of-Day Standup)</option>
+                  <option value="weekly">Weekly Executive Digest</option>
+                  <option value="biweekly">15-Day / Bi-Weekly Digest</option>
+                  <option value="monthly">Monthly Retainer Summary</option>
+                </select>
               </div>
 
               <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">

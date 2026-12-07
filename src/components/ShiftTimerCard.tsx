@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   Activity,
+  ArrowLeftRight,
   Check,
   CheckCircle2,
   ClipboardCopy,
@@ -13,6 +14,7 @@ import {
   Play,
   Plus,
   Send,
+  ShieldCheck,
   Square,
   Trash2,
   X,
@@ -20,7 +22,9 @@ import {
 import {
   endShiftAndDispatchStandup,
   logShiftCheckin,
+  recordPresencePing,
   startShift,
+  switchClientShift,
   type EndShiftDispatchResult,
 } from "@/actions/shifts";
 import {
@@ -68,6 +72,17 @@ export function ShiftTimerCard({
       ? initialActiveShift.checkins
       : []
   );
+  const [presenceScore, setPresenceScore] = useState<number>(
+    initialActiveShift?.presence_score ?? 100
+  );
+  const [presencePromptDue, setPresencePromptDue] = useState(false);
+  const [presenceConfirmedCount, setPresenceConfirmedCount] = useState<number>(
+    Array.isArray(initialActiveShift?.presence_pings)
+      ? initialActiveShift.presence_pings.filter((p) => p.status === "confirmed")
+          .length
+      : 0
+  );
+  const [switchTargetId, setSwitchTargetId] = useState<string>("");
   const [checkinNote, setCheckinNote] = useState("");
   const [checkinProofUrl, setCheckinProofUrl] = useState("");
   const [newTaskLabel, setNewTaskLabel] = useState("");
@@ -106,6 +121,119 @@ export function ShiftTimerCard({
     const interval = setInterval(updateElapsed, 1000);
     return () => clearInterval(interval);
   }, [activeShift]);
+
+  // Automatic 15-minute Awake & Active Presence Check (prevents sleeping through shifts)
+  useEffect(() => {
+    if (!activeShift) {
+      setPresencePromptDue(false);
+      return;
+    }
+
+    const promptInterval = setInterval(() => {
+      setPresencePromptDue(true);
+    }, 15 * 60 * 1000);
+
+    return () => clearInterval(promptInterval);
+  }, [activeShift]);
+
+  // If a presence prompt goes unanswered for 3 minutes, record a tamper-proof 'missed' ping
+  useEffect(() => {
+    if (!presencePromptDue || !activeShift) return;
+
+    const missTimeout = setTimeout(() => {
+      setPresencePromptDue(false);
+      recordPresencePing({
+        shiftId: activeShift.id,
+        status: "missed",
+        source: "prompt",
+      }).then((res) => {
+        if (res.success && res.data) {
+          setPresenceScore(res.data.presenceScore);
+        }
+      });
+    }, 3 * 60 * 1000);
+
+    return () => clearTimeout(missTimeout);
+  }, [presencePromptDue, activeShift]);
+
+  function handleConfirmPresence() {
+    if (!activeShift) return;
+    setPresencePromptDue(false);
+    startTransition(async () => {
+      const res = await recordPresencePing({
+        shiftId: activeShift.id,
+        status: "confirmed",
+        source: "prompt",
+      });
+      if (res.success && res.data) {
+        setPresenceScore(res.data.presenceScore);
+        setPresenceConfirmedCount(
+          res.data.presencePings.filter((p) => p.status === "confirmed").length
+        );
+        setFeedback({
+          type: "success",
+          message: `Active presence confirmed (${res.data.presenceScore}% verified).`,
+        });
+      }
+    });
+  }
+
+  function handleSwitchClient() {
+    if (!activeShift || !switchTargetId) return;
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await switchClientShift({
+        currentShiftId: activeShift.id,
+        nextClientId: switchTargetId,
+        completedTasks: tasks,
+        handoffNote,
+      });
+      if (!res.success || !res.data) {
+        if (res.requiresUpgrade) {
+          setUpgradeReason(res.error);
+          setUpgradeOpen(true);
+        } else {
+          setFeedback({
+            type: "error",
+            message: res.error ?? "Could not switch client.",
+          });
+        }
+        return;
+      }
+
+      const nextClient = clients.find((c) => c.id === switchTargetId) ?? null;
+      setSelectedClientId(switchTargetId);
+      setActiveShift({
+        id: res.data.newShiftId,
+        user_id: "",
+        client_id: switchTargetId,
+        started_at: res.data.newStartedAt,
+        ended_at: null,
+        duration_minutes: 0,
+        completed_tasks: [],
+        checkins: [],
+        presence_pings: [],
+        presence_score: 100,
+        handoff_note: null,
+        public_standup_token: "",
+        email_delivery_status: "pending",
+        drive_file_url: null,
+        is_invoiced: false,
+        created_at: res.data.newStartedAt,
+        clients: nextClient,
+      });
+      setTasks([]);
+      setCheckins([]);
+      setHandoffNote("");
+      setPresenceScore(100);
+      setPresenceConfirmedCount(0);
+      setSwitchTargetId("");
+      setFeedback({
+        type: "success",
+        message: `Previous shift locked & saved. Now clocked in for ${nextClient?.company_name || nextClient?.client_name}.`,
+      });
+    });
+  }
 
   const selectedClient = useMemo(() => {
     const id = activeShift?.client_id || selectedClientId;
@@ -400,21 +528,28 @@ export function ShiftTimerCard({
 
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-300">
                   {selectedClient && activeShift ? (
-                    <span className="tabular-mono font-semibold text-emerald-400">
-                      {formatCurrency(
-                        liveBillable,
-                        selectedClient.billing_currency
-                      )}{" "}
-                      earned
-                    </span>
+                    <>
+                      <span className="tabular-mono font-semibold text-emerald-400">
+                        {formatCurrency(
+                          liveBillable,
+                          selectedClient.billing_currency
+                        )}{" "}
+                        earned
+                      </span>
+                      <span className="text-white/20">·</span>
+                      <span className="inline-flex items-center gap-1 tabular-mono font-semibold text-sky-300">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        {presenceScore}% Active ({presenceConfirmedCount} pings)
+                      </span>
+                    </>
                   ) : (
-                    <span>No spyware or desktop download required.</span>
+                    <span>Tamper-locked server timestamps. Zero spyware.</span>
                   )}
                 </div>
               </div>
             </div>
 
-            <div className="w-full shrink-0 md:w-auto">
+            <div className="flex w-full shrink-0 flex-col gap-2 md:w-auto">
               {!activeShift ? (
                 <button
                   type="button"
@@ -426,18 +561,93 @@ export function ShiftTimerCard({
                   {isPending ? "Starting..." : "Clock In Now"}
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={handleEndShift}
-                  disabled={isPending}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-slate-900 shadow-lg transition hover:bg-slate-100 disabled:opacity-40 md:w-auto"
-                >
-                  <Square className="h-3.5 w-3.5 fill-current" />
-                  {isPending ? "Finishing shift..." : "End Shift & Publish Report"}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleEndShift}
+                    disabled={isPending}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-slate-900 shadow-lg transition hover:bg-slate-100 disabled:opacity-40 md:w-auto"
+                  >
+                    <Square className="h-3.5 w-3.5 fill-current" />
+                    {isPending
+                      ? "Locking shift..."
+                      : "End Shift & Lock Report"}
+                  </button>
+
+                  {clients.length > 1 && (
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        aria-label="Switch to another client"
+                        value={switchTargetId}
+                        onChange={(e) => setSwitchTargetId(e.target.value)}
+                        className="flex-1 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-[11px] font-medium text-white outline-none"
+                      >
+                        <option value="" className="bg-slate-900">
+                          Switch client...
+                        </option>
+                        {clients
+                          .filter((c) => c.id !== activeShift.client_id)
+                          .map((c) => (
+                            <option
+                              key={c.id}
+                              value={c.id}
+                              className="bg-slate-900"
+                            >
+                              {c.company_name || c.client_name}
+                            </option>
+                          ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={!switchTargetId || isPending}
+                        onClick={handleSwitchClient}
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white/20 disabled:opacity-40"
+                      >
+                        <ArrowLeftRight className="h-3 w-3" />
+                        Switch
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
+
+          {/* Live Awake & Active Presence Prompt Banner */}
+          {activeShift && (
+            <div
+              className={`mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
+                presencePromptDue
+                  ? "border-amber-400/50 bg-amber-500/15 text-amber-100"
+                  : "border-white/10 bg-white/[0.04] text-slate-300"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck
+                  className={`h-4 w-4 shrink-0 ${
+                    presencePromptDue ? "text-amber-300" : "text-emerald-400"
+                  }`}
+                />
+                <span>
+                  {presencePromptDue
+                    ? "Active Presence Check due! Click confirm within 3 minutes to keep your verified active score at 100%."
+                    : "Tamper-Proof Presence Guard active: automated 15-min check-ins verify active work so clients know you are awake and online."}
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleConfirmPresence}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  presencePromptDue
+                    ? "bg-amber-400 text-slate-950 hover:bg-amber-300"
+                    : "border border-white/15 bg-white/10 text-white hover:bg-white/20"
+                }`}
+              >
+                {presencePromptDue ? "Confirm Active Now" : "Log Presence Ping"}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Workspace Body (Crisp White) */}

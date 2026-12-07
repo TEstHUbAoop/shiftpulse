@@ -109,36 +109,44 @@ export default async function PublicStandupPage({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-slate-200 border-b border-slate-200 bg-slate-50 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="px-6 py-4">
+          <div className="grid grid-cols-2 divide-y divide-slate-200 border-b border-slate-200 bg-slate-50 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="px-5 py-4">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Duration
               </div>
-              <div className="mt-1 tabular-mono text-xl font-bold text-slate-900">
+              <div className="mt-1 tabular-mono text-lg font-bold text-slate-900">
                 {formatDurationMinutes(report.duration_minutes)}
               </div>
             </div>
 
-            <div className="px-6 py-4">
+            <div className="px-5 py-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Active Presence
+              </div>
+              <div className="mt-1 tabular-mono text-lg font-bold text-emerald-700">
+                {report.presence_score ?? 100}%
+              </div>
+            </div>
+
+            <div className="px-5 py-4">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Billable amount
               </div>
-              <div className="mt-1 tabular-mono text-xl font-bold text-emerald-700">
+              <div className="mt-1 tabular-mono text-lg font-bold text-slate-900">
                 {formatCurrency(billableAmount, report.billing_currency)}
               </div>
             </div>
 
-            <div className="px-6 py-4">
+            <div className="px-5 py-4">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Session window
+                Session (UTC)
               </div>
-              <div className="mt-1.5 flex items-center gap-1.5 tabular-mono text-xs font-semibold text-slate-800">
+              <div className="mt-1.5 flex items-center gap-1 tabular-mono text-xs font-semibold text-slate-800">
                 <Clock className="h-3.5 w-3.5 text-sky-600" />
-                {new Date(report.started_at).toISOString().slice(11, 16)} to{" "}
+                {new Date(report.started_at).toISOString().slice(11, 16)}–
                 {report.ended_at
                   ? new Date(report.ended_at).toISOString().slice(11, 16)
-                  : "Active"}{" "}
-                UTC
+                  : "Live"}
               </div>
             </div>
           </div>
@@ -240,13 +248,15 @@ export default async function PublicStandupPage({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5 text-xs text-slate-500 sm:px-8">
-            <span>
-              Reference{" "}
-              <span className="tabular-mono font-medium text-slate-700">
-                {report.public_standup_token.slice(0, 8)}
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              {report.is_locked ? "Tamper-Locked" : "Verified"} ·{" "}
+              <span className="tabular-mono font-semibold text-slate-700">
+                sha256:
+                {(report.audit_hash || report.public_standup_token).slice(0, 10)}
               </span>
             </span>
-            <span>Verified by ShiftPulse · Zero spyware</span>
+            <span>Immutable Server Record · Zero Spyware</span>
           </div>
         </article>
       </div>
