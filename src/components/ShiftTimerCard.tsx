@@ -11,10 +11,13 @@ import {
   FileText,
   Link2,
   Mail,
+  Mic,
+  MicOff,
   Play,
   Plus,
   Send,
   ShieldCheck,
+  Sparkles,
   Square,
   Trash2,
   X,
@@ -48,6 +51,49 @@ interface ShiftTimerCardProps {
   activeShift: ShiftWithClient | null;
   isPro: boolean;
   googleDriveConnected: boolean;
+}
+
+const ROLE_WORK_PACKS: Record<string, string[]> = {
+  "Executive VA": [
+    "Cleared executive inbox & prioritized urgent threads",
+    "Updated calendar invites & client follow-ups",
+    "Prepared daily operations & meeting brief",
+    "Organized shared folders & task tracker",
+  ],
+  "E-Commerce / Shopify": [
+    "Processed & verified Shopify fulfillment orders",
+    "Resolved carrier tracking & refund inquiries",
+    "Updated product listings & inventory levels",
+    "Reconciled daily sales & ad spend sheet",
+  ],
+  "Customer Support": [
+    "Cleared priority Zendesk / Gorgias support queue",
+    "Escalated technical tickets with reproduction notes",
+    "Followed up on pending VIP customer inquiries",
+    "Updated internal FAQ & macro responses",
+  ],
+  "Tech / Developer": [
+    "Implemented feature updates & pushed PR for review",
+    "Fixed reported bugs & verified staging build",
+    "Reviewed code & updated sprint board tickets",
+    "Monitored logs & deployment health",
+  ],
+  "Bookkeeping / Ops": [
+    "Reconciled bank & Stripe payout transactions",
+    "Categorized expenses & updated monthly ledger",
+    "Prepared vendor invoices & payment schedule",
+    "Audited weekly financial summary report",
+  ],
+};
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: { results?: { 0?: { 0?: { transcript?: string } } } }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
 }
 
 export function ShiftTimerCard({
@@ -100,7 +146,68 @@ export function ShiftTimerCard({
   const [upgradeReason, setUpgradeReason] = useState<string | undefined>();
   const [copiedKey, setCopiedKey] = useState<"url" | "slack" | null>(null);
   const [draftSaveState, setDraftSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const [selectedRolePack, setSelectedRolePack] = useState<string>("Executive VA");
+  const [isListeningVoice, setIsListeningVoice] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  function handleVoiceDictation() {
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike })
+        .webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setFeedback({
+        type: "error",
+        message: "Voice dictation is supported in Chrome and Edge browsers.",
+      });
+      return;
+    }
+
+    const recognition = new SpeechRec();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    setIsListeningVoice(true);
+    setFeedback(null);
+
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setHandoffNote((prev) => (prev ? `${prev}\n${transcript}` : transcript));
+      }
+      setIsListeningVoice(false);
+    };
+
+    recognition.onerror = () => {
+      setIsListeningVoice(false);
+      setFeedback({
+        type: "error",
+        message: "Microphone permission was denied or no speech was detected.",
+      });
+    };
+
+    recognition.onend = () => {
+      setIsListeningVoice(false);
+    };
+
+    recognition.start();
+  }
+
+  function handleAutoWriteSummary() {
+    const doneLabels = tasks.filter((t) => t.done).map((t) => t.label);
+    const lines: string[] = [];
+    if (doneLabels.length > 0) {
+      lines.push(`Completed ${doneLabels.length} key deliverables: ${doneLabels.join("; ")}.`);
+    }
+    if (checkins.length > 0) {
+      lines.push(`Logged ${checkins.length} verified Pulse Check-ins during this shift (${presenceScore}% active presence).`);
+    }
+    lines.push("All priority items are up to date and ready for client review. No open blockers.");
+    setHandoffNote(lines.join("\n"));
+  }
 
   // Auto-save deliverables & handoff note to Supabase per-user during an active shift
   useEffect(() => {
@@ -814,31 +921,48 @@ export function ShiftTimerCard({
                 </button>
               </form>
 
-              {/* 1-Click Quick Deliverable Chips (zero typing needed) */}
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {[
-                  "Cleared inbox & client messages",
-                  "Handled customer support tickets",
-                  "Updated CRM / orders tracker",
-                  "Completed daily operations tasks",
-                  "Attended client sync / review",
-                ].map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      if (!tasks.some((t) => t.label === preset)) {
-                        setTasks((prev) => [
-                          ...prev,
-                          { id: `task-${Date.now()}-${Math.random()}`, label: preset, done: true },
-                        ]);
-                      }
-                    }}
-                    className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+              {/* Role-Based 1-Click Quick Deliverable Chips (zero typing needed) */}
+              <div className="mt-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    1-Click Work Pack:
+                  </span>
+                  <select
+                    aria-label="Choose role work pack"
+                    value={selectedRolePack}
+                    onChange={(e) => setSelectedRolePack(e.target.value)}
+                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 outline-none"
                   >
-                    + {preset}
-                  </button>
-                ))}
+                    {Object.keys(ROLE_WORK_PACKS).map((role) => (
+                      <option key={role} value={role}>
+                        {role}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(ROLE_WORK_PACKS[selectedRolePack] ?? []).map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        if (!tasks.some((t) => t.label === preset)) {
+                          setTasks((prev) => [
+                            ...prev,
+                            {
+                              id: `task-${Date.now()}-${Math.random()}`,
+                              label: preset,
+                              done: true,
+                            },
+                          ]);
+                        }
+                      }}
+                      className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                    >
+                      + {preset}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {tasks.length === 0 ? (
@@ -883,18 +1007,51 @@ export function ShiftTimerCard({
             </div>
 
             <div>
-              <label
-                htmlFor="handoff-note"
-                className="block text-xs font-bold uppercase tracking-wider text-slate-600"
-              >
-                Handoff Note &amp; Next-Shift Priorities
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="handoff-note"
+                  className="block text-xs font-bold uppercase tracking-wider text-slate-600"
+                >
+                  Handoff Note &amp; Priorities
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleVoiceDictation}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      isListeningVoice
+                        ? "border-red-300 bg-red-50 text-red-700"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {isListeningVoice ? (
+                      <>
+                        <MicOff className="h-3 w-3 animate-pulse" />
+                        Listening...
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="h-3 w-3 text-emerald-600" />
+                        Speak Note
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAutoWriteSummary}
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    Auto-Write
+                  </button>
+                </div>
+              </div>
               <textarea
                 id="handoff-note"
                 rows={5}
                 value={handoffNote}
                 onChange={(e) => setHandoffNote(e.target.value)}
-                placeholder="Summarize what is ready for client review, pending approvals, or priorities for tomorrow..."
+                placeholder="Tap Speak Note or Auto-Write above, or type any notes for your client..."
                 className="mt-2.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900"
               />
             </div>

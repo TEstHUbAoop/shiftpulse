@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { TimezoneOverlapMatrix } from "@/components/TimezoneOverlapMatrix";
-import { AttendanceCalendar } from "@/components/AttendanceCalendar";
+import {
+  AttendanceCalendar,
+  type DayStatusRecord,
+} from "@/components/AttendanceCalendar";
 
 export default async function SchedulePage() {
   const supabase = await createClient();
@@ -13,30 +16,38 @@ export default async function SchedulePage() {
     redirect("/login");
   }
 
-  const startOfMonth = new Date(
-    Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)
+  const oneYearAgo = new Date(
+    Date.now() - 365 * 24 * 60 * 60 * 1000
   ).toISOString();
 
-  const [{ data: profile }, { data: clients }, { data: monthShifts }] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("home_timezone")
-        .eq("id", user.id)
-        .single(),
-      supabase
-        .from("clients")
-        .select("id, client_name, company_name, client_timezone")
-        .eq("user_id", user.id)
-        .eq("is_active", true)
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("shifts")
-        .select("id, started_at, ended_at, duration_minutes, client_approved_at")
-        .eq("user_id", user.id)
-        .gte("started_at", startOfMonth)
-        .order("started_at", { ascending: false }),
-    ]);
+  const [
+    { data: profile },
+    { data: clients },
+    { data: recentShifts },
+    { data: dayStatuses },
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("home_timezone")
+      .eq("id", user.id)
+      .single(),
+    supabase
+      .from("clients")
+      .select("id, client_name, company_name, client_timezone")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("shifts")
+      .select("id, started_at, ended_at, duration_minutes, client_approved_at")
+      .eq("user_id", user.id)
+      .gte("started_at", oneYearAgo)
+      .order("started_at", { ascending: false }),
+    supabase
+      .from("day_statuses")
+      .select("day_date, status, note")
+      .eq("user_id", user.id),
+  ]);
 
   const clientTimezones = (clients ?? []).map((c) => ({
     id: c.id,
@@ -51,8 +62,8 @@ export default async function SchedulePage() {
           Timezone Matrix &amp; Attendance Calendar
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Compare your home workday against up to 4 international client
-          timezones and track every day you logged in this month.
+          Compare work hours across timezones, log Days Off, Holidays, Half
+          Days, or Leave, and share your monthly schedule with clients.
         </p>
       </div>
 
@@ -61,7 +72,10 @@ export default async function SchedulePage() {
         clientTimezones={clientTimezones}
       />
 
-      <AttendanceCalendar shifts={monthShifts ?? []} />
+      <AttendanceCalendar
+        shifts={recentShifts ?? []}
+        initialDayStatuses={(dayStatuses ?? []) as DayStatusRecord[]}
+      />
     </div>
   );
 }
