@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Plus,
+  Receipt,
+  Users,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatDurationMinutes } from "@/lib/fx";
 import { FREE_LIMITS } from "@/lib/plans";
@@ -224,18 +231,24 @@ export default async function DashboardPage({
       {/* Executive KPI Strip */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
         <div className="surface-card rounded-2xl px-5 py-4">
-          <div className="text-xs font-medium text-slate-500">
-            Logged ({isPro ? "recent" : "14 days"})
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500">
+              Logged ({isPro ? "recent" : "14 days"})
+            </span>
+            <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           </div>
-          <div className="mt-1.5 tabular-mono text-2xl font-bold text-slate-900">
+          <div className="mt-2 tabular-mono text-2xl font-semibold tracking-tight text-slate-900">
             {formatDurationMinutes(totalMinutesLogged)}
           </div>
         </div>
         <div className="surface-card rounded-2xl px-5 py-4">
-          <div className="text-xs font-medium text-slate-500">
-            Active clients
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500">
+              Active clients
+            </span>
+            <Users className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           </div>
-          <div className="mt-1.5 tabular-mono text-2xl font-bold text-slate-900">
+          <div className="mt-2 tabular-mono text-2xl font-semibold tracking-tight text-slate-900">
             {clients.length}
             {!isPro && (
               <span className="ml-1 text-xs font-medium text-slate-400">
@@ -245,11 +258,14 @@ export default async function DashboardPage({
           </div>
         </div>
         <div className="surface-card rounded-2xl px-5 py-4">
-          <div className="text-xs font-medium text-slate-500">
-            Unbilled shifts
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500">
+              Unbilled shifts
+            </span>
+            <Receipt className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           </div>
-          <div className="mt-1.5 flex items-baseline justify-between">
-            <span className="tabular-mono text-2xl font-bold text-slate-900">
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="tabular-mono text-2xl font-semibold tracking-tight text-slate-900">
               {unbilledCount}
             </span>
             {unbilledCount > 0 && (
@@ -263,10 +279,13 @@ export default async function DashboardPage({
           </div>
         </div>
         <div className="surface-card rounded-2xl px-5 py-4">
-          <div className="text-xs font-medium text-slate-500">
-            Client approved
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500">
+              Client approved
+            </span>
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
           </div>
-          <div className="mt-1.5 tabular-mono text-2xl font-bold text-emerald-600">
+          <div className="mt-2 tabular-mono text-2xl font-semibold tracking-tight text-emerald-600">
             {approvedCount}
           </div>
         </div>

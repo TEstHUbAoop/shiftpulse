@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardCopy,
   ExternalLink,
   FileText,
@@ -170,6 +171,10 @@ export function ShiftTimerCard({
   const [aiTone, setAiTone] = useState<"executive" | "concise">("executive");
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [aiBadge, setAiBadge] = useState<string | null>(null);
+  const [workspaceTab, setWorkspaceTab] = useState<
+    "deliverables" | "checkins" | "handoff"
+  >("deliverables");
+  const [showWorkPacks, setShowWorkPacks] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   function handleVoiceDictation() {
@@ -893,371 +898,490 @@ export function ShiftTimerCard({
           )}
         </div>
 
-        {/* Workspace Body (Crisp White) */}
-        <div className="bg-white p-6 sm:p-8">
-          {feedback && (
-            <div
-              className={`mb-5 rounded-xl border px-4 py-3 text-xs font-semibold ${
-                feedback.type === "error"
-                  ? "border-red-200 bg-red-50 text-red-700"
-                  : "border-emerald-200 bg-emerald-50 text-emerald-800"
-              }`}
-            >
-              {feedback.message}
-            </div>
-          )}
-
-          {/* Pulse Check-ins (Client Trust Timeline) */}
-          <div className="mb-7 rounded-xl border border-slate-200 bg-slate-50/70 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-emerald-600" />
-                <h3 className="text-sm font-bold text-slate-900">
-                  Verified Pulse Check-ins ({checkins.length})
-                </h3>
-              </div>
-              <span className="text-xs text-slate-500">
-                Log quick timestamped progress updates + proof links so your
-                client sees real active work.
-              </span>
-            </div>
-
-            {activeShift ? (
-              <form
-                onSubmit={handleLogCheckin}
-                className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-12"
-              >
-                <input
-                  type="text"
-                  required
-                  value={checkinNote}
-                  onChange={(e) => setCheckinNote(e.target.value)}
-                  placeholder="What did you just finish? (e.g., Reconciled 24 Shopify orders)"
-                  className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900 sm:col-span-6"
-                />
-                <input
-                  type="url"
-                  value={checkinProofUrl}
-                  onChange={(e) => setCheckinProofUrl(e.target.value)}
-                  placeholder="Optional proof URL (Google Doc, Loom, PR)"
-                  className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900 sm:col-span-4"
-                />
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 sm:col-span-2"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                  Log Pulse
-                </button>
-              </form>
-            ) : (
-              <p className="mt-2.5 text-xs text-slate-500">
-                Clock in to start logging timestamped Pulse Check-ins for your
-                client.
-              </p>
-            )}
-
-            {checkins.length > 0 && (
-              <ol className="mt-4 space-y-2 border-l-2 border-emerald-500/40 pl-4">
-                {checkins.map((c) => (
-                  <li
-                    key={c.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs"
+        {/* Workspace Body (Clean Tabbed Executive Workspace) */}
+        <div className="bg-white">
+          {/* Segmented Workspace Tabs Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/60 px-6 py-2.5 sm:px-8">
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  {
+                    id: "deliverables",
+                    label: "Deliverables",
+                    icon: CheckCircle2,
+                    count: tasks.filter((t) => t.done).length,
+                  },
+                  {
+                    id: "checkins",
+                    label: "Pulse Check-ins",
+                    icon: Activity,
+                    count: checkins.length,
+                  },
+                  {
+                    id: "handoff",
+                    label: "Handoff & AI",
+                    icon: Sparkles,
+                    count: selectedTools.length,
+                  },
+                ] as const
+              ).map((tab) => {
+                const Icon = tab.icon;
+                const active = workspaceTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setWorkspaceTab(tab.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/80"
+                        : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
+                    }`}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span className="tabular-mono font-semibold text-emerald-700">
-                        {new Date(c.timestamp).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </span>
-                      <span className="font-medium text-slate-900">
-                        {c.note}
-                      </span>
-                    </div>
-                    {c.proof_url && (
-                      <a
-                        href={c.proof_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-sky-600 hover:underline"
+                    <Icon
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        active ? "text-emerald-600" : "text-slate-400"
+                      }`}
+                    />
+                    <span>{tab.label}</span>
+                    {tab.count > 0 && (
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-mono ${
+                          active
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-slate-200/70 text-slate-600"
+                        }`}
                       >
-                        <Link2 className="h-3 w-3" />
-                        Proof link
-                      </a>
+                        {tab.count}
+                      </span>
                     )}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* Deliverables & Handoff Grid */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div>
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                  Shift Deliverables
-                </h3>
-                <div className="flex items-center gap-2.5 text-xs">
-                  {activeShift && draftSaveState === "saving" && (
-                    <span className="text-slate-400">Auto-saving...</span>
-                  )}
-                  {activeShift && draftSaveState === "saved" && (
-                    <span className="font-medium text-emerald-600">
-                      Saved to cloud ✓
-                    </span>
-                  )}
-                  <span className="tabular-mono text-slate-500">
-                    {tasks.filter((t) => t.done).length} checked
-                  </span>
-                </div>
-              </div>
-
-              <form onSubmit={handleAddTask} className="mt-2.5 flex gap-2">
-                <input
-                  type="text"
-                  value={newTaskLabel}
-                  onChange={(e) => setNewTaskLabel(e.target.value)}
-                  placeholder="Add a deliverable and press Enter..."
-                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add
-                </button>
-              </form>
-
-              {/* Role-Based 1-Click Quick Deliverable Chips (zero typing needed) */}
-              <div className="mt-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500">
-                    1-Click Work Pack:
-                  </span>
-                  <select
-                    aria-label="Choose role work pack"
-                    value={selectedRolePack}
-                    onChange={(e) => setSelectedRolePack(e.target.value)}
-                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 outline-none"
-                  >
-                    {Object.keys(ROLE_WORK_PACKS).map((role) => (
-                      <option key={role} value={role}>
-                        {role}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {(ROLE_WORK_PACKS[selectedRolePack] ?? []).map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => {
-                        if (!tasks.some((t) => t.label === preset)) {
-                          setTasks((prev) => [
-                            ...prev,
-                            {
-                              id: `task-${Date.now()}-${Math.random()}`,
-                              label: preset,
-                              done: true,
-                            },
-                          ]);
-                        }
-                      }}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-                    >
-                      + {preset}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {tasks.length === 0 ? (
-                <div className="mt-3 rounded-lg border border-dashed border-slate-300 px-4 py-5 text-center text-xs text-slate-500">
-                  Add tasks completed during this shift for your standup
-                  summary.
-                </div>
-              ) : (
-                <ul className="mt-3 space-y-1.5">
-                  {tasks.map((task) => (
-                    <li
-                      key={task.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2"
-                    >
-                      <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm text-slate-900">
-                        <input
-                          type="checkbox"
-                          checked={task.done}
-                          onChange={() => toggleTask(task.id)}
-                          className="h-4 w-4 rounded accent-emerald-600"
-                        />
-                        <span
-                          className={
-                            task.done ? "text-slate-900" : "text-slate-400"
-                          }
-                        >
-                          {task.label}
-                        </span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => removeTask(task.id)}
-                        className="rounded p-1 text-slate-400 transition hover:bg-white hover:text-red-600"
-                        aria-label="Remove deliverable"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+            <div className="flex items-center gap-2 text-[11px]">
+              {activeShift && draftSaveState === "saving" && (
+                <span className="text-slate-400">Saving draft...</span>
+              )}
+              {activeShift && draftSaveState === "saved" && (
+                <span className="font-medium text-emerald-600">
+                  Saved to cloud
+                </span>
               )}
             </div>
+          </div>
 
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label
-                  htmlFor="handoff-note"
-                  className="block text-xs font-bold uppercase tracking-wider text-slate-600"
-                >
-                  Handoff Note &amp; Priorities
-                </label>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <select
-                    aria-label="AI summary tone"
-                    value={aiTone}
-                    onChange={(e) =>
-                      setAiTone(e.target.value as "executive" | "concise")
-                    }
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 outline-none"
+          <div className="p-6 sm:px-8 sm:py-6">
+            {feedback && (
+              <div
+                className={`mb-5 rounded-xl border px-4 py-3 text-xs font-semibold ${
+                  feedback.type === "error"
+                    ? "border-red-200 bg-red-50 text-red-700"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                }`}
+              >
+                {feedback.message}
+              </div>
+            )}
+
+            {/* TAB 1: DELIVERABLES */}
+            {workspaceTab === "deliverables" && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <form
+                    onSubmit={handleAddTask}
+                    className="flex min-w-0 flex-1 gap-2"
                   >
-                    <option value="executive">Executive</option>
-                    <option value="concise">Concise</option>
-                  </select>
+                    <input
+                      type="text"
+                      value={newTaskLabel}
+                      onChange={(e) => setNewTaskLabel(e.target.value)}
+                      placeholder="Add a completed deliverable and press Enter..."
+                      className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-900"
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                    >
+                      <Plus className="h-3.5 w-3.5 shrink-0" />
+                      Add
+                    </button>
+                  </form>
+
                   <button
                     type="button"
-                    onClick={handleVoiceDictation}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                      isListeningVoice
-                        ? "border-red-300 bg-red-50 text-red-700"
+                    onClick={() => setShowWorkPacks((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                      showWorkPacks
+                        ? "border-slate-900 bg-slate-900 text-white"
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
-                    {isListeningVoice ? (
-                      <>
-                        <MicOff className="h-3 w-3 animate-pulse" />
-                        Listening...
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-3 w-3 text-emerald-600" />
-                        Speak Note
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleAiSummarize}
-                    disabled={isSummarizing}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-60"
-                  >
-                    {isSummarizing ? (
-                      <>
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                        Summarizing...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="h-3 w-3 text-emerald-600" />
-                        AI Summarize
-                      </>
-                    )}
+                    <span>Templates</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 transition ${
+                        showWorkPacks ? "rotate-180" : ""
+                      }`}
+                    />
                   </button>
                 </div>
-              </div>
-              <textarea
-                id="handoff-note"
-                rows={5}
-                value={handoffNote}
-                onChange={(e) => {
-                  setHandoffNote(e.target.value);
-                  if (aiBadge) setAiBadge(null);
-                }}
-                placeholder="Type rough notes, tap Speak Note, or select apps below, then click AI Summarize to generate a client-ready standup..."
-                className="mt-2.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900"
-              />
-              {aiBadge && (
-                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
-                  <Sparkles className="h-3 w-3" />
-                  {aiBadge}
-                </p>
-              )}
 
-              {/* Apps & Tools Used This Shift (Privacy-first 1-tap stack tagging) */}
-              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <Layers className="h-3.5 w-3.5 text-emerald-600" />
-                    Apps &amp; Tools Used ({selectedTools.length})
-                  </span>
-                  <span className="text-[10px] text-slate-500">
-                    Included in AI summary
-                  </span>
-                </div>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {COMMON_WORK_APPS.map((app) => {
-                    const active = selectedTools.includes(app);
-                    return (
-                      <button
-                        key={app}
-                        type="button"
-                        onClick={() => toggleTool(app)}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                          active
-                            ? "border-emerald-500 bg-emerald-600 text-white shadow-xs"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-100"
-                        }`}
+                {/* Collapsible Role Work Pack Drawer */}
+                {showWorkPacks && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-700">
+                        Role-Based Quick Templates
+                      </span>
+                      <select
+                        aria-label="Choose role work pack"
+                        value={selectedRolePack}
+                        onChange={(e) => setSelectedRolePack(e.target.value)}
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 outline-none focus:border-slate-900"
                       >
-                        {active ? `✓ ${app}` : `+ ${app}`}
-                      </button>
-                    );
-                  })}
-                  {selectedTools
-                    .filter((t) => !COMMON_WORK_APPS.includes(t))
-                    .map((customApp) => (
+                        {Object.keys(ROLE_WORK_PACKS).map((role) => (
+                          <option key={role} value={role}>
+                            {role}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {(ROLE_WORK_PACKS[selectedRolePack] ?? []).map(
+                        (preset) => {
+                          const alreadyAdded = tasks.some(
+                            (t) => t.label === preset
+                          );
+                          return (
+                            <button
+                              key={preset}
+                              type="button"
+                              disabled={alreadyAdded}
+                              onClick={() => {
+                                setTasks((prev) => [
+                                  ...prev,
+                                  {
+                                    id: `task-${Date.now()}-${Math.random()}`,
+                                    label: preset,
+                                    done: true,
+                                  },
+                                ]);
+                              }}
+                              className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-900 disabled:opacity-50"
+                            >
+                              {alreadyAdded ? (
+                                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                              ) : (
+                                <Plus className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                              )}
+                              <span className="truncate">{preset}</span>
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {tasks.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/40 px-5 py-8 text-center">
+                    <p className="text-xs font-medium text-slate-600">
+                      No deliverables logged for this shift yet.
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Type a task above or click{" "}
                       <button
-                        key={customApp}
                         type="button"
-                        onClick={() => toggleTool(customApp)}
-                        className="rounded-full border border-emerald-500 bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white shadow-xs transition hover:bg-emerald-700"
+                        onClick={() => setShowWorkPacks(true)}
+                        className="font-semibold text-slate-700 underline underline-offset-2"
                       >
-                        ✓ {customApp}
-                      </button>
+                        Templates
+                      </button>{" "}
+                      to insert common work items in one click.
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+                    {tasks.map((task) => (
+                      <li
+                        key={task.id}
+                        className="flex items-center justify-between gap-3 px-4 py-2.5 transition hover:bg-slate-50/70"
+                      >
+                        <label className="flex flex-1 cursor-pointer items-center gap-3 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={task.done}
+                            onChange={() => toggleTask(task.id)}
+                            className="h-4 w-4 rounded accent-emerald-600"
+                          />
+                          <span
+                            className={
+                              task.done
+                                ? "font-medium text-slate-900"
+                                : "text-slate-400 line-through"
+                            }
+                          >
+                            {task.label}
+                          </span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => removeTask(task.id)}
+                          className="rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                          aria-label="Remove deliverable"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </li>
                     ))}
-                </div>
-                <form
-                  onSubmit={handleAddCustomTool}
-                  className="mt-2.5 flex gap-1.5"
-                >
-                  <input
-                    type="text"
-                    value={customToolInput}
-                    onChange={(e) => setCustomToolInput(e.target.value)}
-                    placeholder="Add another app (e.g., Jira, QuickBooks, Meta Ads)..."
-                    className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    + Add App
-                  </button>
-                </form>
+                  </ul>
+                )}
               </div>
-            </div>
+            )}
+
+            {/* TAB 2: PULSE CHECK-INS */}
+            {workspaceTab === "checkins" && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      Timestamped Proof-of-Work Timeline
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Record server-stamped progress updates with optional proof
+                      links (Docs, Loom, Figma, PRs).
+                    </p>
+                  </div>
+                </div>
+
+                {activeShift ? (
+                  <form
+                    onSubmit={handleLogCheckin}
+                    className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={checkinNote}
+                      onChange={(e) => setCheckinNote(e.target.value)}
+                      placeholder="What did you just ship? (e.g., Reconciled 24 Shopify orders)"
+                      className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900 sm:col-span-6"
+                    />
+                    <input
+                      type="url"
+                      value={checkinProofUrl}
+                      onChange={(e) => setCheckinProofUrl(e.target.value)}
+                      placeholder="Optional proof URL"
+                      className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900 sm:col-span-4"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isPending}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 sm:col-span-2"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                      Log Pulse
+                    </button>
+                  </form>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-5 py-7 text-center text-xs text-slate-500">
+                    Click <span className="font-semibold text-slate-800">Clock In Now</span> above to start recording server-timestamped Pulse Check-ins.
+                  </div>
+                )}
+
+                {checkins.length > 0 && (
+                  <ol className="space-y-2 border-l-2 border-emerald-500/40 pl-4">
+                    {checkins.map((c) => (
+                      <li
+                        key={c.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="tabular-mono font-semibold text-emerald-700">
+                            {new Date(c.timestamp).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                          <span className="font-medium text-slate-900">
+                            {c.note}
+                          </span>
+                        </div>
+                        {c.proof_url && (
+                          <a
+                            href={c.proof_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-sky-600 hover:underline"
+                          >
+                            <Link2 className="h-3.5 w-3.5" />
+                            Proof link
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: HANDOFF & AI SUMMARY */}
+            {workspaceTab === "handoff" && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="handoff-note"
+                    className="text-sm font-semibold text-slate-900"
+                  >
+                    Client Handoff Note
+                  </label>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold">
+                      {(["executive", "concise"] as const).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setAiTone(t)}
+                          className={`rounded-md px-2.5 py-1 capitalize transition ${
+                            aiTone === t
+                              ? "bg-white text-slate-900 shadow-xs"
+                              : "text-slate-500 hover:text-slate-800"
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleVoiceDictation}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                        isListeningVoice
+                          ? "border-red-300 bg-red-50 text-red-700"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {isListeningVoice ? (
+                        <>
+                          <MicOff className="h-3.5 w-3.5 animate-pulse" />
+                          Listening...
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-3.5 w-3.5 text-slate-500" />
+                          Speak
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleAiSummarize}
+                      disabled={isSummarizing}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+                    >
+                      {isSummarizing ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+                          Writing...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+                          AI Summarize
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <textarea
+                  id="handoff-note"
+                  rows={5}
+                  value={handoffNote}
+                  onChange={(e) => {
+                    setHandoffNote(e.target.value);
+                    if (aiBadge) setAiBadge(null);
+                  }}
+                  placeholder="Write quick notes or tap Speak, then click AI Summarize to generate a clean client-ready standup..."
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-900"
+                />
+
+                {aiBadge && (
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {aiBadge}
+                  </p>
+                )}
+
+                {/* Compact Tools & Apps Used Strip */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                      <Layers className="h-3.5 w-3.5 text-slate-500" />
+                      Tools Used ({selectedTools.length})
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      Included in AI summary
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {COMMON_WORK_APPS.map((app) => {
+                      const active = selectedTools.includes(app);
+                      return (
+                        <button
+                          key={app}
+                          type="button"
+                          onClick={() => toggleTool(app)}
+                          className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                            active
+                              ? "border-slate-900 bg-slate-900 text-white"
+                              : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                          }`}
+                        >
+                          {app}
+                        </button>
+                      );
+                    })}
+                    {selectedTools
+                      .filter((t) => !COMMON_WORK_APPS.includes(t))
+                      .map((customApp) => (
+                        <button
+                          key={customApp}
+                          type="button"
+                          onClick={() => toggleTool(customApp)}
+                          className="rounded-lg border border-slate-900 bg-slate-900 px-2.5 py-1 text-xs font-medium text-white"
+                        >
+                          {customApp}
+                        </button>
+                      ))}
+                  </div>
+
+                  <form
+                    onSubmit={handleAddCustomTool}
+                    className="mt-3 flex gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={customToolInput}
+                      onChange={(e) => setCustomToolInput(e.target.value)}
+                      placeholder="Add another app (e.g. Jira, QuickBooks, Meta Ads)..."
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      Add
+                    </button>
+                  </form>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
