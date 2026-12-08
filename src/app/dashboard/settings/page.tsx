@@ -12,6 +12,7 @@ export default async function SettingsPage({
     portal?: string;
     checkout?: string;
     checkout_error?: string;
+    status?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -54,6 +55,8 @@ export default async function SettingsPage({
       "Polar checkout is not configured yet. Set POLAR_ACCESS_TOKEN and POLAR_PRO_PRODUCT_ID in your environment variables.";
   } else if (params.checkout_error) {
     statusNotice = `Checkout error: ${params.checkout_error}`;
+  } else if (params.status) {
+    statusNotice = params.status;
   }
 
   return (
