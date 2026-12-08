@@ -678,14 +678,20 @@ export function ShiftTimerCard({
             {selectedClient && (
               <div className="flex flex-wrap items-center gap-2 text-[11px]">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-200">
-                  <Mail className="h-3 w-3 text-emerald-400" />
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                   {isPro && selectedClient.auto_email_standup
-                    ? `Auto-emails ${selectedClient.contact_email}`
+                    ? selectedClient.report_frequency === "monthly"
+                      ? `Monthly Consolidated (${selectedClient.contact_email})`
+                      : selectedClient.report_frequency === "biweekly"
+                        ? `15-Day Consolidated (${selectedClient.contact_email})`
+                        : selectedClient.report_frequency === "weekly"
+                          ? `Weekly Consolidated (${selectedClient.contact_email})`
+                          : `Auto-emails ${selectedClient.contact_email}`
                     : "Manual share link (Pro auto-emails)"}
                 </span>
                 {willAutoDrive && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 font-medium text-sky-300">
-                    <FileText className="h-3 w-3" />
+                    <FileText className="h-3.5 w-3.5 shrink-0" />
                     Google Doc share on
                   </span>
                 )}
@@ -1380,7 +1386,22 @@ export function ShiftTimerCard({
                     className="inline-flex items-center gap-1 font-semibold underline"
                   >
                     Open Doc
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  </a>
+                </div>
+              )}
+
+              {!dispatchResult.driveFileUrl && dispatchResult.driveError && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                  <p className="font-semibold">Google Drive Auto-Share</p>
+                  <p className="mt-0.5 text-amber-800">
+                    {dispatchResult.driveError}
+                  </p>
+                  <a
+                    href="/dashboard/settings"
+                    className="mt-1.5 inline-flex items-center gap-1 font-semibold text-amber-950 underline"
+                  >
+                    Open Settings to connect Google Drive
                   </a>
                 </div>
               )}

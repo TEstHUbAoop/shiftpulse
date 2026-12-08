@@ -5,7 +5,11 @@ import { z } from "zod";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 import { FREE_LIMITS } from "@/lib/plans";
 import { sendPeriodDigestEmail } from "@/lib/email";
-import { calculateShiftBillable, formatDurationMinutes } from "@/lib/fx";
+import {
+  calculateShiftBillable,
+  formatCurrency,
+  formatDurationMinutes,
+} from "@/lib/fx";
 import type { CompletedTask, RateType, ShiftCheckin } from "@/types/database";
 
 const clientInputSchema = z.object({
@@ -203,7 +207,8 @@ export async function updateClientRecord(
 }
 
 export async function sendClientPeriodDigest(
-  clientId: string
+  clientId: string,
+  overridePeriod?: "weekly" | "biweekly" | "monthly"
 ): Promise<ClientActionResult> {
   const supabase = await createSupabaseServerClient();
   const {
@@ -240,7 +245,11 @@ export async function sendClientPeriodDigest(
     return { success: false, error: "Client not found." };
   }
 
-  const freq = client.report_frequency || "weekly";
+  const freq =
+    overridePeriod ||
+    (client.report_frequency && client.report_frequency !== "per_shift"
+      ? client.report_frequency
+      : "weekly");
   const daysBack = freq === "monthly" ? 30 : freq === "biweekly" ? 15 : 7;
   const periodLabel =
     freq === "monthly" ? "Monthly" : freq === "biweekly" ? "15-Day" : "Weekly";
@@ -336,6 +345,138 @@ export async function sendClientPeriodDigest(
   }
 
   return { success: true };
+}
+
+export async function getClientConsolidatedSummary(
+  clientId: string,
+  overridePeriod?: "weekly" | "biweekly" | "monthly"
+): Promise<{
+  success: boolean;
+  error?: string;
+  summaryText?: string;
+  shiftCount?: number;
+  periodLabel?: string;
+}> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const [{ data: profile }, { data: client }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .single(),
+    supabase
+      .from("clients")
+      .select("*")
+      .eq("id", clientId)
+      .eq("user_id", user.id)
+      .single(),
+  ]);
+
+  if (!client) {
+    return { success: false, error: "Client not found." };
+  }
+
+  const freq =
+    overridePeriod ||
+    (client.report_frequency && client.report_frequency !== "per_shift"
+      ? client.report_frequency
+      : "weekly");
+  const daysBack = freq === "monthly" ? 30 : freq === "biweekly" ? 15 : 7;
+  const periodLabel =
+    freq === "monthly" ? "Monthly" : freq === "biweekly" ? "15-Day" : "Weekly";
+  const sinceIso = new Date(
+    Date.now() - daysBack * 24 * 60 * 60 * 1000
+  ).toISOString();
+
+  const { data: shifts } = await supabase
+    .from("shifts")
+    .select("*")
+    .eq("user_id", user.id)
+    .eq("client_id", client.id)
+    .not("ended_at", "is", null)
+    .gte("ended_at", sinceIso)
+    .order("ended_at", { ascending: false });
+
+  if (!shifts || shifts.length === 0) {
+    return {
+      success: false,
+      error: `No completed shifts found in the last ${daysBack} days for ${client.company_name || client.client_name}.`,
+    };
+  }
+
+  const totalMinutes = shifts.reduce(
+    (sum, s) => sum + (s.duration_minutes || 0),
+    0
+  );
+  const avgPresence = Math.round(
+    shifts.reduce((sum, s) => sum + (s.presence_score ?? 100), 0) / shifts.length
+  );
+  const totalBillable = shifts.reduce(
+    (sum, s) =>
+      sum +
+      calculateShiftBillable(
+        s.duration_minutes || 0,
+        Number(client.hourly_rate),
+        (client.rate_type as RateType) || "hourly"
+      ),
+    0
+  );
+
+  const deliverables: string[] = [];
+  for (const s of shifts) {
+    const tasks = Array.isArray(s.completed_tasks)
+      ? (s.completed_tasks as CompletedTask[])
+      : [];
+    for (const t of tasks) {
+      if (t.done && !deliverables.includes(t.label)) {
+        deliverables.push(t.label);
+      }
+    }
+  }
+
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL || "https://shiftpulse-drab.vercel.app"
+  ).replace(/\/$/, "");
+  const workerName =
+    profile?.full_name || user.email?.split("@")[0] || "ShiftPulse Worker";
+
+  const lines = [
+    `${periodLabel} Consolidated Proof-of-Work Report`,
+    `Contractor: ${workerName}`,
+    `Client: ${client.company_name || client.client_name} (${client.contact_email})`,
+    `Total Logged: ${formatDurationMinutes(totalMinutes)} across ${shifts.length} shift${shifts.length === 1 ? "" : "s"}`,
+    `Verified Active Presence: ${avgPresence}%`,
+    `Billable Total: ${formatCurrency(totalBillable, client.billing_currency)}`,
+    "",
+    "Key Deliverables Shipped:",
+    ...(deliverables.length > 0
+      ? deliverables.slice(0, 15).map((d) => `• ${d}`)
+      : ["• Completed scheduled shift responsibilities"]),
+    "",
+    "Verified Shift Links (Tamper-Locked):",
+    ...shifts.map((s) => {
+      const dateLabel = new Date(s.ended_at || s.started_at).toLocaleDateString(
+        "en-US",
+        { month: "short", day: "numeric" }
+      );
+      return `• ${dateLabel} (${formatDurationMinutes(s.duration_minutes || 0)}, ${s.presence_score ?? 100}% active): ${appUrl}/standup/${s.public_standup_token}`;
+    }),
+  ];
+
+  return {
+    success: true,
+    summaryText: lines.join("\n"),
+    shiftCount: shifts.length,
+    periodLabel,
+  };
 }
 
 export async function deleteClientRecord(

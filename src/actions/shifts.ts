@@ -243,44 +243,54 @@ export async function endShiftAndDispatchStandup(
   let driveFileUrl: string | null = null;
   let driveError: string | undefined;
 
-  if (
-    isPro &&
-    client.auto_drive_share &&
-    profile?.google_drive_connected &&
-    profile?.google_refresh_token
-  ) {
-    const driveRes = await createAndShareStandupDoc({
-      refreshToken: profile.google_refresh_token,
-      bossEmail: client.contact_email,
-      workerName,
-      clientName: client.client_name,
-      companyName: client.company_name,
-      startedAt: shift.started_at,
-      endedAt,
-      durationMinutes,
-      billingCurrency: client.billing_currency,
-      hourlyRate: Number(client.hourly_rate),
-      completedTasks: parsed.data.completedTasks,
-      handoffNote: parsed.data.handoffNote || null,
-      publicStandupUrl,
-    });
-
-    if (driveRes.success) {
-      driveFileUrl = driveRes.fileUrl;
+  if (isPro && client.auto_drive_share) {
+    if (!profile?.google_drive_connected || !profile?.google_refresh_token) {
+      driveError =
+        "Google Drive Auto-Share is enabled for this client, but Google Drive is not connected yet. Connect it in Settings → Google Drive Auto-Share.";
     } else {
-      driveError = driveRes.error;
+      const driveRes = await createAndShareStandupDoc({
+        refreshToken: profile.google_refresh_token,
+        bossEmail: client.contact_email,
+        workerName,
+        clientName: client.client_name,
+        companyName: client.company_name,
+        startedAt: shift.started_at,
+        endedAt,
+        durationMinutes,
+        billingCurrency: client.billing_currency,
+        hourlyRate: Number(client.hourly_rate),
+        completedTasks: parsed.data.completedTasks,
+        handoffNote: parsed.data.handoffNote || null,
+        publicStandupUrl,
+      });
+
+      if (driveRes.success) {
+        driveFileUrl = driveRes.fileUrl;
+      } else {
+        driveError = driveRes.error;
+      }
     }
   }
 
-  // 2. Automated Boss Email via Resend (Pro-only feature)
+  // 2. Automated Boss Email via Resend (Pro-only feature; respects Weekly / 15-Day / Monthly consolidation)
   let emailDeliveryStatus: EmailDeliveryStatus = "skipped";
   let emailError: string | undefined;
+  const reportFreq = client.report_frequency || "per_shift";
 
   if (client.auto_email_standup) {
     if (!isPro) {
       emailDeliveryStatus = "skipped";
       emailError =
         "Automated boss email dispatch is a ShiftPulse Pro feature. Copy your verified public link below or upgrade to Pro.";
+    } else if (reportFreq !== "per_shift") {
+      const freqLabel =
+        reportFreq === "monthly"
+          ? "Monthly"
+          : reportFreq === "biweekly"
+            ? "15-Day"
+            : "Weekly";
+      emailDeliveryStatus = "skipped";
+      emailError = `Consolidated ${freqLabel} mode: shift logged & queued for your ${freqLabel} digest (no daily email sent). Send or copy the consolidated report anytime from Clients.`;
     } else {
       const emailRes = await sendStandupEmail({
         to: client.contact_email,

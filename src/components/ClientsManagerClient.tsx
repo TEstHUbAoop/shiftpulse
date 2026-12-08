@@ -1,7 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
+  AlertCircle,
+  CalendarRange,
+  Check,
+  ClipboardCopy,
   FileText,
   Globe,
   Lock,
@@ -15,6 +20,7 @@ import {
 import {
   createClientRecord,
   deleteClientRecord,
+  getClientConsolidatedSummary,
   sendClientPeriodDigest,
   updateClientRecord,
 } from "@/actions/clients";
@@ -80,7 +86,56 @@ export function ClientsManagerClient({
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<string | undefined>();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [digestPeriodByClient, setDigestPeriodByClient] = useState<
+    Record<string, "weekly" | "biweekly" | "monthly">
+  >({});
+  const [copiedClientId, setCopiedClientId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  function getSelectedDigestPeriod(
+    client: Client
+  ): "weekly" | "biweekly" | "monthly" {
+    if (digestPeriodByClient[client.id]) {
+      return digestPeriodByClient[client.id];
+    }
+    if (
+      client.report_frequency === "monthly" ||
+      client.report_frequency === "biweekly" ||
+      client.report_frequency === "weekly"
+    ) {
+      return client.report_frequency;
+    }
+    return "weekly";
+  }
+
+  function handleCopyConsolidatedReport(client: Client) {
+    setBanner(null);
+    const period = getSelectedDigestPeriod(client);
+    startTransition(async () => {
+      const res = await getClientConsolidatedSummary(client.id, period);
+      if (!res.success || !res.summaryText) {
+        setBanner({
+          type: "error",
+          text: res.error ?? "Could not build consolidated report.",
+        });
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(res.summaryText);
+        setCopiedClientId(client.id);
+        setTimeout(() => setCopiedClientId(null), 2500);
+        setBanner({
+          type: "success",
+          text: `Copied ${res.periodLabel} consolidated report (${res.shiftCount} shifts) — paste directly into any email or Slack.`,
+        });
+      } catch {
+        setBanner({
+          type: "error",
+          text: "Clipboard access was blocked by the browser.",
+        });
+      }
+    });
+  }
 
   function handleDeleteClient(clientId: string) {
     setBanner(null);
@@ -337,67 +392,133 @@ export function ClientsManagerClient({
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="mt-4 space-y-3 border-t border-slate-200 pt-3.5">
+                  {/* Status Pills Row (Uniform h-3.5 w-3.5 aligned icons) */}
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${
                         client.auto_email_standup
                           ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
                           : "bg-slate-100 text-slate-600 ring-slate-200"
                       }`}
                     >
-                      <Mail className="h-3 w-3" />
+                      <Mail className="h-3.5 w-3.5 shrink-0" />
                       {client.report_frequency === "monthly"
-                        ? "Monthly Digest"
+                        ? "Monthly Consolidated"
                         : client.report_frequency === "biweekly"
-                          ? "15-Day Digest"
+                          ? "15-Day Consolidated"
                           : client.report_frequency === "weekly"
-                            ? "Weekly Digest"
-                            : "Per Shift"}
+                            ? "Weekly Consolidated"
+                            : client.auto_email_standup
+                              ? "Per-Shift Auto-Email"
+                              : "Manual Link Mode"}
                     </span>
 
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
-                        client.auto_drive_share
-                          ? "bg-sky-50 text-sky-700 ring-sky-200"
-                          : "bg-slate-100 text-slate-600 ring-slate-200"
-                      }`}
-                    >
-                      <FileText className="h-3 w-3" />
-                      Drive: {client.auto_drive_share ? "On" : "Off"}
-                    </span>
+                    {client.auto_drive_share && !googleDriveConnected ? (
+                      <Link
+                        href="/dashboard/settings"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200 transition hover:bg-amber-100"
+                      >
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        Drive: Connect in Settings
+                      </Link>
+                    ) : (
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${
+                          client.auto_drive_share && googleDriveConnected
+                            ? "bg-sky-50 text-sky-700 ring-sky-200"
+                            : "bg-slate-100 text-slate-600 ring-slate-200"
+                        }`}
+                      >
+                        <FileText className="h-3.5 w-3.5 shrink-0" />
+                        Drive:{" "}
+                        {client.auto_drive_share && googleDriveConnected
+                          ? "Auto-Share On"
+                          : "Off"}
+                      </span>
+                    )}
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => {
-                      setBanner(null);
-                      startTransition(async () => {
-                        const res = await sendClientPeriodDigest(client.id);
-                        if (!res.success) {
-                          if (res.requiresUpgrade) {
-                            setUpgradeReason(res.error);
-                            setUpgradeOpen(true);
-                          } else {
-                            setBanner({
-                              type: "error",
-                              text: res.error ?? "Failed to send digest.",
-                            });
-                          }
-                        } else {
-                          setBanner({
-                            type: "success",
-                            text: `Executive digest sent to ${client.contact_email}.`,
-                          });
+                  {/* Consolidated Report Dispatch Bar (Weekly / 15-Day / Monthly) */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2">
+                    <div className="flex items-center gap-1.5">
+                      <CalendarRange className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                      <select
+                        aria-label="Consolidated report period"
+                        value={getSelectedDigestPeriod(client)}
+                        onChange={(e) =>
+                          setDigestPeriodByClient((prev) => ({
+                            ...prev,
+                            [client.id]: e.target.value as
+                              | "weekly"
+                              | "biweekly"
+                              | "monthly",
+                          }))
                         }
-                      });
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                  >
-                    <Send className="h-3 w-3 text-emerald-600" />
-                    Send Digest {!isPro && "(Pro)"}
-                  </button>
+                        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 outline-none focus:border-slate-900"
+                      >
+                        <option value="weekly">Weekly (7d)</option>
+                        <option value="biweekly">15-Day</option>
+                        <option value="monthly">Monthly (30d)</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleCopyConsolidatedReport(client)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        {copiedClientId === client.id ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <ClipboardCopy className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                            Copy Report
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => {
+                          setBanner(null);
+                          const period = getSelectedDigestPeriod(client);
+                          startTransition(async () => {
+                            const res = await sendClientPeriodDigest(
+                              client.id,
+                              period
+                            );
+                            if (!res.success) {
+                              if (res.requiresUpgrade) {
+                                setUpgradeReason(res.error);
+                                setUpgradeOpen(true);
+                              } else {
+                                setBanner({
+                                  type: "error",
+                                  text: res.error ?? "Failed to send digest.",
+                                });
+                              }
+                            } else {
+                              setBanner({
+                                type: "success",
+                                text: `Consolidated ${period === "monthly" ? "Monthly" : period === "biweekly" ? "15-Day" : "Weekly"} digest emailed to ${client.contact_email}.`,
+                              });
+                            }
+                          });
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        <Send className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        Email Digest {!isPro && "(Pro)"}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             ))}

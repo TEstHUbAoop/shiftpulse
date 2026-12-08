@@ -33,12 +33,24 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function formatResendError(rawMessage: string, toEmail: string): string {
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes("testing emails") ||
+    lower.includes("verify a domain") ||
+    lower.includes("own email address")
+  ) {
+    return `Resend sandbox mode only delivers to your own Resend account email. To email ${toEmail} (or any external email domain), verify a custom domain in Resend → Domains and update RESEND_FROM_EMAIL in Vercel — or use Copy Report to paste into any email/Slack right now.`;
+  }
+  return rawMessage;
+}
+
 export async function sendStandupEmail(
   params: SendStandupEmailParams
 ): Promise<SendStandupEmailResult> {
   const apiKey = process.env.RESEND_API_KEY;
   const fromEmail =
-    process.env.RESEND_FROM_EMAIL || "ShiftPulse <standups@shiftpulse.app>";
+    process.env.RESEND_FROM_EMAIL || "ShiftPulse <onboarding@resend.dev>";
 
   if (!apiKey) {
     return {
@@ -159,7 +171,7 @@ export async function sendStandupEmail(
       return {
         success: false,
         status: "failed",
-        error: error.message,
+        error: formatResendError(error.message, params.to),
       };
     }
 
@@ -305,7 +317,11 @@ export async function sendPeriodDigestEmail(
     });
 
     if (error) {
-      return { success: false, status: "failed", error: error.message };
+      return {
+        success: false,
+        status: "failed",
+        error: formatResendError(error.message, params.to),
+      };
     }
     return { success: true, status: "sent" };
   } catch (err) {
