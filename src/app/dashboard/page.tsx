@@ -127,17 +127,55 @@ export default async function DashboardPage({
     user.email?.split("@")[0] ||
     "there";
 
+  // Smart greeting: brand-new users, returning users (2+ days away), or a time-of-day greeting
+  const accountAgeHours =
+    (Date.now() - new Date(user.created_at).getTime()) / 3_600_000;
+  const lastActivityIso =
+    activeShift?.started_at || recentShifts[0]?.ended_at || null;
+  const daysSinceActivity = lastActivityIso
+    ? Math.floor((Date.now() - new Date(lastActivityIso).getTime()) / 86_400_000)
+    : null;
+  const isNewUser = accountAgeHours < 48 && recentShifts.length === 0 && !activeShift;
+
+  const homeTz = profile?.home_timezone || "Asia/Manila";
+  let localHour = 9;
+  try {
+    localHour = Number(
+      new Intl.DateTimeFormat("en-US", {
+        hour: "numeric",
+        hour12: false,
+        timeZone: homeTz,
+      }).format(new Date())
+    ) % 24;
+  } catch {
+    // keep default
+  }
+  const timeGreeting =
+    localHour < 12 ? "Good morning" : localHour < 18 ? "Good afternoon" : "Good evening";
+
+  let greetingTitle = `${timeGreeting}, ${firstName}`;
+  let greetingSubtitle =
+    "Track live shifts, log verified work check-ins, and send clean standup reports to your clients.";
+
+  if (isNewUser) {
+    greetingTitle = `Welcome to ShiftPulse, ${firstName}`;
+    greetingSubtitle =
+      clients.length === 0
+        ? "Let's set up your workspace. Add your first client, then clock in to start building verified proof of work."
+        : "You're all set. Clock in below to record your first verified shift for your client.";
+  } else if (daysSinceActivity !== null && daysSinceActivity >= 2) {
+    greetingTitle = `Welcome back, ${firstName}`;
+    greetingSubtitle = `It's been ${daysSinceActivity} days since your last shift. Clock in when you're ready and your client report picks up right where you left off.`;
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Welcome back, {firstName}
+            {greetingTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Track live shifts, log verified work check-ins, and send clean
-            standup reports to your clients.
-          </p>
+          <p className="mt-1 text-sm text-slate-600">{greetingSubtitle}</p>
         </div>
 
         <Link

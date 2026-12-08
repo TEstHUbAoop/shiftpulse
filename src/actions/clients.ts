@@ -5,12 +5,13 @@ import { z } from "zod";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 import { FREE_LIMITS } from "@/lib/plans";
 import { sendPeriodDigestEmail } from "@/lib/email";
+import { buildClientDigest, type DigestFrequency } from "@/lib/digest";
 import {
   calculateShiftBillable,
   formatCurrency,
   formatDurationMinutes,
 } from "@/lib/fx";
-import type { CompletedTask, RateType, ShiftCheckin } from "@/types/database";
+import type { Client, CompletedTask, RateType, ShiftCheckin } from "@/types/database";
 
 const clientInputSchema = z.object({
   client_name: z.string().trim().min(1, "Client name is required.").max(120),
@@ -245,97 +246,25 @@ export async function sendClientPeriodDigest(
     return { success: false, error: "Client not found." };
   }
 
-  const freq =
+  const freq: DigestFrequency =
     overridePeriod ||
     (client.report_frequency && client.report_frequency !== "per_shift"
-      ? client.report_frequency
+      ? (client.report_frequency as DigestFrequency)
       : "weekly");
-  const daysBack = freq === "monthly" ? 30 : freq === "biweekly" ? 15 : 7;
-  const periodLabel =
-    freq === "monthly" ? "Monthly" : freq === "biweekly" ? "15-Day" : "Weekly";
-  const sinceIso = new Date(
-    Date.now() - daysBack * 24 * 60 * 60 * 1000
-  ).toISOString();
 
-  const { data: shifts } = await supabase
-    .from("shifts")
-    .select("*")
-    .eq("user_id", user.id)
-    .eq("client_id", client.id)
-    .not("ended_at", "is", null)
-    .gte("ended_at", sinceIso)
-    .order("ended_at", { ascending: false });
-
-  if (!shifts || shifts.length === 0) {
-    return {
-      success: false,
-      error: `No completed shifts found in the last ${daysBack} days for ${client.company_name || client.client_name}.`,
-    };
-  }
-
-  const totalMinutes = shifts.reduce(
-    (sum, s) => sum + (s.duration_minutes || 0),
-    0
-  );
-  const avgPresenceScore = Math.round(
-    shifts.reduce((sum, s) => sum + (s.presence_score ?? 100), 0) /
-      shifts.length
-  );
-  const totalCheckins = shifts.reduce(
-    (sum, s) =>
-      sum +
-      (Array.isArray(s.checkins) ? (s.checkins as ShiftCheckin[]).length : 0),
-    0
-  );
-  const totalBillable = shifts.reduce(
-    (sum, s) =>
-      sum +
-      calculateShiftBillable(
-        s.duration_minutes || 0,
-        Number(client.hourly_rate),
-        (client.rate_type as RateType) || "hourly"
-      ),
-    0
-  );
-
-  const deliverables: string[] = [];
-  for (const s of shifts) {
-    const tasks = Array.isArray(s.completed_tasks)
-      ? (s.completed_tasks as CompletedTask[])
-      : [];
-    for (const t of tasks) {
-      if (t.done) deliverables.push(t.label);
-    }
-  }
-
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-  ).replace(/\/$/, "");
-
-  const res = await sendPeriodDigestEmail({
-    to: client.contact_email,
+  const built = await buildClientDigest(supabase, {
+    userId: user.id,
+    client: client as Client,
+    freq,
     workerName:
       profile?.full_name || user.email?.split("@")[0] || "ShiftPulse Worker",
-    clientName: client.client_name,
-    companyName: client.company_name,
-    periodLabel,
-    totalShifts: shifts.length,
-    totalMinutes,
-    avgPresenceScore,
-    totalCheckins,
-    billingCurrency: client.billing_currency,
-    totalBillable,
-    deliverables,
-    reportLinks: shifts.map((s) => ({
-      date: new Date(s.ended_at || s.started_at).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      }),
-      url: `${appUrl}/standup/${s.public_standup_token}`,
-      duration: formatDurationMinutes(s.duration_minutes || 0),
-      presence: s.presence_score ?? 100,
-    })),
   });
+
+  if (!built.ok) {
+    return { success: false, error: built.error };
+  }
+
+  const res = await sendPeriodDigestEmail(built.params);
 
   if (!res.success) {
     return {
@@ -343,6 +272,12 @@ export async function sendClientPeriodDigest(
       error: res.error ?? "Failed to send period digest email.",
     };
   }
+
+  await supabase
+    .from("clients")
+    .update({ last_digest_sent_at: new Date().toISOString() })
+    .eq("id", client.id)
+    .eq("user_id", user.id);
 
   return { success: true };
 }

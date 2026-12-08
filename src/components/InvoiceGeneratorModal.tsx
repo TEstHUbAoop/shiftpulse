@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Printer, X, CheckCircle2, ShieldCheck } from "lucide-react";
 import { formatCurrency, formatRateUnit } from "@/lib/fx";
 import { BrandMark } from "@/components/BrandMark";
@@ -20,16 +21,24 @@ export function InvoiceGeneratorModal({
   profile,
   onClose,
 }: InvoiceGeneratorModalProps) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   useEffect(() => {
     if (!invoice) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    // Flag body so print CSS hides the whole dashboard and prints ONLY this invoice once
+    document.body.classList.add("invoice-printing");
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.classList.remove("invoice-printing");
+    };
   }, [invoice, onClose]);
 
-  if (!invoice) return null;
+  if (!invoice || !mounted) return null;
 
   const billingCurrency = invoice.clients?.billing_currency ?? "USD";
   const rate = Number(invoice.clients?.hourly_rate ?? 0);
@@ -40,7 +49,7 @@ export function InvoiceGeneratorModal({
     day: "numeric",
   });
 
-  return (
+  return createPortal(
     <div
       className="print-invoice-root fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
       role="dialog"
@@ -276,6 +285,7 @@ export function InvoiceGeneratorModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

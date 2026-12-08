@@ -76,18 +76,15 @@
     padding: 0 !important;
   }
 
-  body * {
-    visibility: hidden;
-  }
-
-  .print-invoice-root,
-  .print-invoice-root * {
-    visibility: visible;
+  /* Invoice is portaled directly under <body>; hide everything else entirely
+     (display:none removes layout height so the invoice prints exactly once). */
+  body.invoice-printing > *:not(.print-invoice-root) {
+    display: none !important;
   }
 
   .print-invoice-root {
-    position: fixed !important;
-    inset: 0 !important;
+    position: static !important;
+    inset: auto !important;
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -97,6 +94,12 @@
     padding: 0 !important;
     margin: 0 !important;
     backdrop-filter: none !important;
+  }
+
+  .print-only-sheet,
+  .print-invoice-root .print-only-sheet {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .no-print {

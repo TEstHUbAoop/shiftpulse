@@ -201,6 +201,13 @@ export interface SendPeriodDigestEmailParams {
   billingCurrency: BillingCurrency;
   totalBillable: number;
   deliverables: string[];
+  dailyNotes: {
+    date: string;
+    duration: string;
+    presence: number;
+    tasks: string[];
+    note: string;
+  }[];
   reportLinks: { date: string; url: string; duration: string; presence: number }[];
 }
 
@@ -247,6 +254,33 @@ export async function sendPeriodDigestEmail(
           .join("")
       : `<li style="font-size: 13px; color: #475467;">Completed scheduled shift deliverables.</li>`;
 
+  const dailyNotesHtml = params.dailyNotes
+    .map((d) => {
+      const tasksList =
+        d.tasks.length > 0
+          ? `<ul style="margin: 6px 0 0 0; padding-left: 18px;">${d.tasks
+              .slice(0, 8)
+              .map(
+                (t) =>
+                  `<li style="font-size: 12px; color: #334155; margin-bottom: 3px;">${escapeHtml(t)}</li>`
+              )
+              .join("")}</ul>`
+          : "";
+      const noteBlock = d.note
+        ? `<div style="margin-top: 6px; font-size: 12px; color: #475569; white-space: pre-wrap; line-height: 1.5;">${escapeHtml(d.note.slice(0, 600))}</div>`
+        : "";
+      return `<tr>
+        <td style="padding: 12px 14px; border-bottom: 1px solid #E2E8F0; vertical-align: top;">
+          <div style="font-size: 13px; font-weight: 700; color: #0F172A;">${escapeHtml(d.date)}
+            <span style="font-weight: 500; font-family: monospace; color: #64748B; margin-left: 8px;">${escapeHtml(d.duration)} · ${d.presence}% active</span>
+          </div>
+          ${tasksList}
+          ${noteBlock}
+        </td>
+      </tr>`;
+    })
+    .join("");
+
   const html = `
 <!DOCTYPE html>
 <html>
@@ -290,6 +324,13 @@ export async function sendPeriodDigestEmail(
           <ul style="list-style: none; padding: 0; margin: 0 0 22px 0;">
             ${deliverablesHtml}
           </ul>
+
+          <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 10px;">
+            Day-by-Day Work Notes
+          </div>
+          <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #E2E8F0; border-radius: 8px; border-collapse: collapse; margin-bottom: 22px;">
+            ${dailyNotesHtml}
+          </table>
 
           <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 10px;">
             Tamper-Locked Shift Breakdown

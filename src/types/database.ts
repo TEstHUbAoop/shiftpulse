@@ -51,6 +51,7 @@ export interface Client {
   hourly_rate: number;
   rate_type: RateType;
   report_frequency?: ReportFrequency;
+  last_digest_sent_at?: string | null;
   auto_email_standup: boolean;
   auto_drive_share: boolean;
   is_active: boolean;
