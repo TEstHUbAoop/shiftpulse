@@ -319,25 +319,27 @@ export async function sendPeriodDigestEmail(
       <tr>
         <td style="padding: 24px 28px;">
           <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 10px;">
-            Key Deliverables Shipped (${params.totalCheckins} Pulse Check-ins)
+            Accumulated Shift Log (${params.totalShifts} Tamper-Locked Shifts)
           </div>
-          <ul style="list-style: none; padding: 0; margin: 0 0 22px 0;">
-            ${deliverablesHtml}
-          </ul>
+          <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #E2E8F0; border-radius: 8px; border-collapse: collapse; margin-bottom: 24px;">
+            ${shiftsRowsHtml}
+          </table>
 
-          <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 10px;">
-            Day-by-Day Work Notes
+          <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #059669; margin-bottom: 10px;">
+            Daily Summary &mdash; Everything Completed Each Day (${params.totalCheckins} Pulse Check-ins)
           </div>
           <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #E2E8F0; border-radius: 8px; border-collapse: collapse; margin-bottom: 22px;">
             ${dailyNotesHtml}
           </table>
 
-          <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 10px;">
-            Tamper-Locked Shift Breakdown
+          <div style="padding: 14px 16px; background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 8px;">
+              Consolidated Period Highlights
+            </div>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+              ${deliverablesHtml}
+            </ul>
           </div>
-          <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #E2E8F0; border-radius: 8px; border-collapse: collapse;">
-            ${shiftsRowsHtml}
-          </table>
         </td>
       </tr>
       <tr>

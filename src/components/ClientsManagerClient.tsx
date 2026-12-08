@@ -64,7 +64,7 @@ const EMPTY_FORM: FormState = {
   client_timezone: "America/New_York",
   billing_currency: "USD",
   rate_type: "hourly",
-  report_frequency: "per_shift",
+  report_frequency: "weekly",
   hourly_rate: "15.00",
   auto_email_standup: false,
   auto_drive_share: false,
@@ -692,10 +692,18 @@ export function ClientsManagerClient({
                   }
                   className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
                 >
-                  <option value="per_shift">Every Shift (End-of-Day Standup)</option>
-                  <option value="weekly">Weekly Executive Digest</option>
-                  <option value="biweekly">15-Day / Bi-Weekly Digest</option>
-                  <option value="monthly">Monthly Retainer Summary</option>
+                  <option value="weekly">
+                    Weekly Consolidated (Auto-Accumulates Daily · Recommended)
+                  </option>
+                  <option value="biweekly">
+                    15-Day / Bi-Weekly Consolidated Digest
+                  </option>
+                  <option value="monthly">
+                    Monthly Consolidated Retainer Digest
+                  </option>
+                  <option value="per_shift">
+                    Every Shift (Immediate End-of-Day Email)
+                  </option>
                 </select>
               </div>
 
@@ -709,7 +717,15 @@ export function ClientsManagerClient({
                   />
                   <div className="flex-1">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                      <span>Auto-Email Standup on Shift End</span>
+                      <span>
+                        {form.report_frequency === "weekly"
+                          ? "Auto-Email Weekly Consolidated Report"
+                          : form.report_frequency === "biweekly"
+                            ? "Auto-Email 15-Day Consolidated Report"
+                            : form.report_frequency === "monthly"
+                              ? "Auto-Email Monthly Consolidated Report"
+                              : "Auto-Email Standup on Shift End"}
+                      </span>
                       {!isPro && (
                         <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
                           <Lock className="h-2.5 w-2.5" />
@@ -718,8 +734,9 @@ export function ClientsManagerClient({
                       )}
                     </div>
                     <div className="text-xs text-slate-600">
-                      Automatically emails deliverables &amp; approval link to
-                      your boss on clock-out.
+                      {form.report_frequency === "per_shift"
+                        ? "Automatically emails deliverables & approval link to your client on every clock-out."
+                        : "Accumulates every shift automatically without daily inbox spam, then sends one consolidated report with a full day-by-day summary at the bottom."}
                     </div>
                   </div>
                 </label>

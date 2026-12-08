@@ -383,6 +383,25 @@ export async function getClientConsolidatedSummary(
   const workerName =
     profile?.full_name || user.email?.split("@")[0] || "ShiftPulse Worker";
 
+  const dailyLines: string[] = [];
+  for (const s of [...shifts].reverse()) {
+    const dayLabel = new Date(s.ended_at || s.started_at).toLocaleDateString(
+      "en-US",
+      { weekday: "short", month: "short", day: "numeric" }
+    );
+    const dayTasks = Array.isArray(s.completed_tasks)
+      ? (s.completed_tasks as CompletedTask[])
+          .filter((t) => t.done)
+          .map((t) => t.label)
+      : [];
+    const note = typeof s.handoff_note === "string" ? s.handoff_note.trim() : "";
+    dailyLines.push(
+      `• ${dayLabel} (${formatDurationMinutes(s.duration_minutes || 0)}, ${s.presence_score ?? 100}% active): ${
+        dayTasks.length > 0 ? dayTasks.join("; ") : "Completed scheduled responsibilities"
+      }${note ? ` — Notes: ${note.replace(/\s+/g, " ").slice(0, 200)}` : ""}`
+    );
+  }
+
   const lines = [
     `${periodLabel} Consolidated Proof-of-Work Report`,
     `Contractor: ${workerName}`,
@@ -390,11 +409,6 @@ export async function getClientConsolidatedSummary(
     `Total Logged: ${formatDurationMinutes(totalMinutes)} across ${shifts.length} shift${shifts.length === 1 ? "" : "s"}`,
     `Verified Active Presence: ${avgPresence}%`,
     `Billable Total: ${formatCurrency(totalBillable, client.billing_currency)}`,
-    "",
-    "Key Deliverables Shipped:",
-    ...(deliverables.length > 0
-      ? deliverables.slice(0, 15).map((d) => `• ${d}`)
-      : ["• Completed scheduled shift responsibilities"]),
     "",
     "Verified Shift Links (Tamper-Locked):",
     ...shifts.map((s) => {
@@ -404,6 +418,14 @@ export async function getClientConsolidatedSummary(
       );
       return `• ${dateLabel} (${formatDurationMinutes(s.duration_minutes || 0)}, ${s.presence_score ?? 100}% active): ${appUrl}/standup/${s.public_standup_token}`;
     }),
+    "",
+    "Daily Summary (Everything Completed Each Day):",
+    ...dailyLines,
+    "",
+    "Consolidated Highlights:",
+    ...(deliverables.length > 0
+      ? deliverables.slice(0, 15).map((d) => `• ${d}`)
+      : ["• Completed scheduled shift responsibilities"]),
   ];
 
   return {
