@@ -19,37 +19,39 @@ import { createClient } from "@/lib/supabase/server";
 
 const COMPARISON_ROWS = [
   {
-    feature: "How active work is verified",
+    feature: "Active presence & proof of work",
     legacy:
       "Takes random desktop screenshots every 10 minutes, exposing passwords, personal chats, and client NDAs.",
     shiftpulse:
-      "Timestamped Pulse Check-ins with proof links (Google Docs, Loom, Figma, PRs) plus 1-click Client Approval.",
+      "15-min tamper-proof Active Presence Guard, server-locked SHA-256 shift records, and timestamped proof links (Docs, Loom, Figma, PRs).",
   },
   {
-    feature: "Fairness to the client",
+    feature: "Client reporting & inbox hygiene",
     legacy:
-      "Easy to trick with mouse jigglers, and forces managers to scroll through hundreds of blurry screenshots.",
+      "Forces managers to dig through hundreds of blurry screenshots or get spammed with messy manual daily emails.",
     shiftpulse:
-      "Clients get a 30-second executive timeline showing exactly what was shipped at every milestone.",
+      "AI-summarized standups plus automatic Weekly, 15-Day, or Monthly consolidated digests with a full day-by-day summary and 1-click Client Approval.",
   },
   {
-    feature: "Software installation",
+    feature: "Fairness & zero-spyware privacy",
     legacy:
-      "Heavy desktop spyware that runs in the background, drains battery, and slows down laptops.",
+      "Easy to trick with mouse jigglers, while draining laptop battery with heavy background desktop surveillance apps.",
     shiftpulse:
-      "100% browser-based cloud app (optional 1-click PWA). Timers persist on our server even if tabs close.",
+      "100% cloud browser app (installable PWA). Server-anchored timers keep running even if tabs close — zero spyware, zero battery drain.",
   },
   {
-    feature: "Billing flexibility",
-    legacy: "Rigid hourly timers that break on daily, 15-day, or monthly retainers.",
+    feature: "Global billing & retainer flexibility",
+    legacy:
+      "Rigid hourly-only timers that break on daily, bi-weekly, or monthly international contractor retainers.",
     shiftpulse:
-      "Supports Hourly, Daily, 15-Day (bi-weekly), and Monthly client rates in USD, AUD, GBP, and EUR.",
+      "Native Hourly, Daily, 15-Day, and Monthly rates in USD, AUD, GBP, and EUR with live dual-timezone client & worker timestamps.",
   },
   {
-    feature: "Cross-border PHP & BIR tax ledger",
-    legacy: "Not included. Requires manual spreadsheets and FX lookups every quarter.",
+    feature: "Cross-border invoices & BIR tax ledger",
+    legacy:
+      "Not included. Forces contractors to build manual spreadsheets, invoices, and FX conversions every payday.",
     shiftpulse:
-      "Live Frankfurter FX conversion to PHP, printable Wise/SWIFT invoices with TIN, and 1-click BIR CSV export.",
+      "1-page executive PDF invoices with Wise/SWIFT/TIN details, live FX conversion to PHP, and 1-click BIR CSV tax exports.",
   },
 ];
 
@@ -287,52 +289,76 @@ export default async function MarketingLandingPage() {
         </div>
       </section>
 
-      {/* Comparison Section (Warm Pearl Background + Crisp White Card) */}
-      <section id="compare" className="py-20">
+      {/* Comparison Section (Executive Obsidian Highlight + Crisp Comparison Matrix) */}
+      <section id="compare" className="py-20 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="max-w-2xl">
-            <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+          <div className="mx-auto max-w-2xl text-center">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               Why teams switch from legacy trackers
             </div>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               Fair to the client. Respectful to the remote worker.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              Traditional screenshot monitoring tools invade privacy without
-              proving real output. ShiftPulse replaces background surveillance
-              with verified work check-ins and 1-click client sign-off.
+            <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+              Traditional screenshot trackers invade privacy without proving
+              real output. ShiftPulse replaces surveillance with tamper-locked
+              proof of work, AI-polished weekly digests, and 1-click client
+              approval.
             </p>
           </div>
 
-          <div className="surface-card mt-10 overflow-hidden rounded-2xl">
+          <div className="surface-card mt-12 overflow-hidden rounded-2xl">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[700px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[740px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    <th className="px-6 py-4">Category</th>
-                    <th className="px-6 py-4 text-red-600">
-                      Traditional Screenshot Trackers
+                  <tr className="border-b border-slate-200">
+                    <th className="w-[24%] bg-slate-50/80 px-6 py-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Capability
                     </th>
-                    <th className="px-6 py-4 text-emerald-700">
-                      ShiftPulse (Verified Proof-of-Work)
+                    <th className="w-[36%] bg-slate-50/80 px-6 py-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <span className="inline-flex items-center gap-2">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-50 text-red-500 ring-1 ring-red-200/80">
+                          <X className="h-3 w-3" />
+                        </span>
+                        Legacy Screenshot Trackers
+                      </span>
+                    </th>
+                    <th className="w-[40%] bg-[#0B1220] px-6 py-5 text-white">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-xs font-bold tracking-tight text-white">
+                          <BrandMark size="sm" />
+                          ShiftPulse Proof-of-Work
+                        </span>
+                        <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-400/30">
+                          Recommended
+                        </span>
+                      </div>
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
                   {COMPARISON_ROWS.map((row) => (
-                    <tr key={row.feature} className="hover:bg-slate-50/70">
-                      <td className="px-6 py-4 font-bold text-slate-900">
+                    <tr
+                      key={row.feature}
+                      className="transition hover:bg-slate-50/50"
+                    >
+                      <td className="px-6 py-5 align-top font-semibold text-slate-900">
                         {row.feature}
                       </td>
-                      <td className="px-6 py-4 text-slate-600">
-                        <div className="flex items-start gap-2">
-                          <X className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+                      <td className="px-6 py-5 align-top text-[13.5px] leading-relaxed text-slate-500">
+                        <div className="flex items-start gap-3">
+                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-500 ring-1 ring-red-200/70">
+                            <X className="h-3 w-3" />
+                          </span>
                           <span>{row.legacy}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-900">
-                        <div className="flex items-start gap-2">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <td className="border-l border-emerald-100 bg-emerald-50/30 px-6 py-5 align-top text-[13.5px] font-medium leading-relaxed text-slate-900">
+                        <div className="flex items-start gap-3">
+                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 ring-1 ring-emerald-300/70">
+                            <Check className="h-3 w-3" />
+                          </span>
                           <span>{row.shiftpulse}</span>
                         </div>
                       </td>
@@ -340,6 +366,24 @@ export default async function MarketingLandingPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Bottom Conversion Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 bg-slate-50/80 px-6 py-4">
+              <div className="text-xs text-slate-600">
+                <span className="font-semibold text-slate-900">
+                  Ready to upgrade client trust?
+                </span>{" "}
+                Start free in 60 seconds — no credit card or desktop spyware
+                required.
+              </div>
+              <Link
+                href={isLoggedIn ? "/dashboard" : "/login?mode=signup"}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+              >
+                {isLoggedIn ? "Open My Dashboard" : "Start Free Workspace"}
+                <ArrowRight className="h-3.5 w-3.5 text-emerald-400" />
+              </Link>
             </div>
           </div>
         </div>
