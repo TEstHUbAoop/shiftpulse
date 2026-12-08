@@ -19,9 +19,11 @@ export default async function DashboardLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, plan_tier")
+    .select("full_name, plan_tier, subscription_status")
     .eq("id", user.id)
     .single();
+
+  const isSuperAdmin = profile?.subscription_status === "super_admin";
 
   return (
     <div className="min-h-screen bg-[#F3F5F8] text-[#0F172A]">
@@ -29,6 +31,7 @@ export default async function DashboardLayout({
         userEmail={user.email ?? ""}
         fullName={profile?.full_name ?? null}
         planTier={profile?.plan_tier === "pro" ? "pro" : "free"}
+        isSuperAdmin={isSuperAdmin}
         proProductId={getProProductId()}
       />
       <div className="lg:pl-64">

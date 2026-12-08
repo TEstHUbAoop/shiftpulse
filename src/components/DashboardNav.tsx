@@ -7,6 +7,7 @@ import {
   Activity,
   ArrowUpRight,
   CalendarClock,
+  Crown,
   LogOut,
   Menu,
   Receipt,
@@ -22,8 +23,13 @@ interface DashboardNavProps {
   userEmail: string;
   fullName: string | null;
   planTier: "free" | "pro";
+  isSuperAdmin?: boolean;
   proProductId: string;
 }
+
+const ADMIN_NAV = [
+  { href: "/dashboard/admin", label: "Super Admin Console", icon: Crown },
+];
 
 const WORKSPACE_NAV = [
   { href: "/dashboard", label: "Overview", icon: Activity },
@@ -40,6 +46,7 @@ export function DashboardNav({
   userEmail,
   fullName,
   planTier,
+  isSuperAdmin = false,
   proProductId,
 }: DashboardNavProps) {
   const pathname = usePathname();
@@ -131,6 +138,7 @@ export function DashboardNav({
         <div className="space-y-6 px-3.5 py-6">
           {renderNavGroup("Workspace", WORKSPACE_NAV)}
           {renderNavGroup("Finance", FINANCE_NAV)}
+          {isSuperAdmin && renderNavGroup("Administration", ADMIN_NAV)}
         </div>
       </div>
 
@@ -160,12 +168,14 @@ export function DashboardNav({
           </div>
         ) : (
           <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs">
-            <span className="font-semibold text-emerald-300">ShiftPulse Pro</span>
+            <span className="font-semibold text-emerald-300">
+              {isSuperAdmin ? "Super Admin · Pro" : "ShiftPulse Pro"}
+            </span>
             <Link
-              href="/api/portal"
+              href={isSuperAdmin ? "/dashboard/admin" : "/api/portal"}
               className="font-medium text-emerald-200 underline-offset-2 hover:underline"
             >
-              Billing
+              {isSuperAdmin ? "Console" : "Billing"}
             </Link>
           </div>
         )}
