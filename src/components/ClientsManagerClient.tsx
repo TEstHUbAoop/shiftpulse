@@ -324,16 +324,25 @@ export function ClientsManagerClient({
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="text-base font-bold text-slate-900">
-                        {client.company_name || client.client_name}
-                      </h2>
-                      <p className="text-xs text-slate-500">
-                        Contact: {client.client_name} ·{" "}
-                        <span className="font-medium text-slate-800">
-                          {client.contact_email}
-                        </span>
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-xs font-bold tracking-tight text-white">
+                        {(client.company_name || client.client_name)
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((w) => w[0]?.toUpperCase() ?? "")
+                          .join("")}
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="truncate text-base font-bold text-slate-900">
+                          {client.company_name || client.client_name}
+                        </h2>
+                        <p className="truncate text-xs text-slate-500">
+                          {client.client_name} ·{" "}
+                          <span className="font-medium text-slate-700">
+                            {client.contact_email}
+                          </span>
+                        </p>
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
@@ -397,24 +406,38 @@ export function ClientsManagerClient({
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${
-                        client.auto_email_standup
+                        isPro && client.auto_email_standup
                           ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
                           : "bg-slate-100 text-slate-600 ring-slate-200"
                       }`}
                     >
                       <Mail className="h-3.5 w-3.5 shrink-0" />
-                      {client.report_frequency === "monthly"
-                        ? "Monthly Consolidated"
-                        : client.report_frequency === "biweekly"
-                          ? "15-Day Consolidated"
-                          : client.report_frequency === "weekly"
-                            ? "Weekly Consolidated"
-                            : client.auto_email_standup
-                              ? "Per-Shift Auto-Email"
-                              : "Manual Link Mode"}
+                      {!isPro || !client.auto_email_standup
+                        ? "Manual Link Mode"
+                        : client.report_frequency === "monthly"
+                          ? "Monthly Consolidated"
+                          : client.report_frequency === "biweekly"
+                            ? "15-Day Consolidated"
+                            : client.report_frequency === "weekly"
+                              ? "Weekly Consolidated"
+                              : "Per-Shift Auto-Email"}
                     </span>
 
-                    {client.auto_drive_share && !googleDriveConnected ? (
+                    {!isPro ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUpgradeReason(
+                            "Google Drive Auto-Share is a ShiftPulse Pro feature."
+                          );
+                          setUpgradeOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-200/70"
+                      >
+                        <Lock className="h-3 w-3 shrink-0 text-amber-600" />
+                        Drive: Pro Only
+                      </button>
+                    ) : client.auto_drive_share && !googleDriveConnected ? (
                       <Link
                         href="/dashboard/settings"
                         className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200 transition hover:bg-amber-100"

@@ -6,6 +6,7 @@ import {
   CreditCard,
   ExternalLink,
   FileText,
+  Lock,
   Save,
   Sparkles,
   Unlink,
@@ -123,6 +124,10 @@ export function SettingsClient({
 
   function handleConnectGoogleDrive() {
     setBanner(null);
+    if (!isPro) {
+      setUpgradeOpen(true);
+      return;
+    }
     window.location.href = "/api/google/connect";
   }
 
@@ -406,9 +411,14 @@ export function SettingsClient({
                     <CheckCircle2 className="h-3 w-3" />
                     Connected
                   </span>
-                ) : (
+                ) : isPro ? (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                    Optional
+                    Pro Ready
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
+                    <Lock className="h-2.5 w-2.5" />
+                    PRO
                   </span>
                 )}
               </div>
@@ -433,7 +443,7 @@ export function SettingsClient({
                     <Unlink className="h-3.5 w-3.5" />
                     Disconnect Google Drive
                   </button>
-                ) : (
+                ) : isPro ? (
                   <button
                     type="button"
                     onClick={handleConnectGoogleDrive}
@@ -441,6 +451,15 @@ export function SettingsClient({
                   >
                     <FileText className="h-3.5 w-3.5" />
                     Connect Google Drive
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setUpgradeOpen(true)}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                  >
+                    <Lock className="h-3.5 w-3.5 text-amber-600" />
+                    Unlock Google Drive with Pro
                   </button>
                 )}
               </div>
