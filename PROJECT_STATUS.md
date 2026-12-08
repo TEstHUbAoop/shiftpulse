@@ -6,48 +6,32 @@
 
 ---
 
-## Verified & Deployed Features (All Working in Code)
+## Verified & Deployed Features (Stable Baseline)
 
-1. **Balanced Executive Hybrid UI & PWA**
-   - Deep Navy (`#0F172A`) sidebar/hero/timer + Warm Pearl (`#F3F5F8`) canvas + crisp white cards.
+1. **Free vs. Pro Visual Tier & Fintech Typography (`src/app/globals.css`, `src/app/dashboard/layout.tsx`, `src/components/DashboardNav.tsx`)**
+   - Clean Inter `tabular-nums` fintech typography (no slashed-zero monospace on KPIs, clocks, or amounts).
+   - **Starter (Free):** Clean modern pearl-white canvas (`#F3F5F8`) with crisp cards and dark slate timer.
+   - **Pro Executive:** Ambient pearl-emerald-sky workspace canvas (`.pro-workspace-bg`), 2.5px emerald-sky top accent bar, frosted elevated cards, obsidian-emerald timer aura (`.pro-hero-bg`), and `PRO EXECUTIVE` sidebar emblem.
    - Installable PWA (`src/app/manifest.ts`) — all Vercel updates reflect automatically on installed phone apps with zero reinstall.
-   - Navigation links: **Go to Dashboard** / **Open My Dashboard** on `/` and **← Back to Dashboard** on `/standup/[token]` for signed-in users.
+   - Smart greeting (`src/app/dashboard/page.tsx`): brand-new users see `"Welcome to ShiftPulse"`, returning users (2+ days away) see `"Welcome back"`, daily users see timezone-aware `"Good morning / afternoon / evening"`.
 
-2. **Tamper-Proof Shift Timer & AI Work Summarizer (`src/components/ShiftTimerCard.tsx`)**
-   - Server-anchored Clock-In/Out timestamps + 15-minute **Active Presence Guard** (`presence_score`).
-   - **SHA-256 Tamper Lock** (`is_locked = true`) on clock-out.
-   - Real-time cloud draft auto-save (`saveActiveShiftDraft`), **Voice-to-Standup**, **1-Click Work Packs**, **1-Tap Apps & Tools Used**, and **AI Summarize** (`/api/ai/summarize`, works out of the box with built-in Smart AI and auto-upgrades if `GEMINI_API_KEY` or `OPENAI_API_KEY` is added in Vercel).
+2. **3-Tab Shift Workspace & Human-Sounding AI Summarizer (`src/components/ShiftTimerCard.tsx`, `src/app/api/ai/summarize/route.ts`)**
+   - Clean segmented tabs: **Deliverables** (with collapsible role templates), **Pulse Check-ins**, and **Handoff & AI** (Executive/Concise toggle, Voice dictation, natural human-sounding AI Summarize, and compact Tools Used selector).
+   - Server-anchored Clock-In/Out timestamps, 15-minute **Active Presence Guard** (`presence_score`), real-time cloud draft auto-save, and permanent **SHA-256 Tamper Lock** on clock-out.
 
-3. **Consolidated Client Reports (`src/components/ClientsManagerClient.tsx`, `src/actions/shifts.ts`, `src/actions/clients.ts`)**
-   - Respects `report_frequency`: clients set to **Weekly**, **15-Day**, or **Monthly** are **not** emailed daily on clock-out.
-   - Each client card includes a consolidated period selector (**Weekly / 15-Day / Monthly**) + **Copy Report** (works for any email domain or Slack right now) + **Email Digest**.
+3. **Automatic Weekly / 15-Day / Monthly Consolidated Client Digests (`src/lib/digest.ts`, `src/lib/email.ts`, `src/app/api/cron/digests/route.ts`, `vercel.json`)**
+   - Default client schedule is **Weekly Consolidated (Auto-Accumulates Daily)** — clocking out queues shifts without daily inbox spam.
+   - Vercel Cron (`/api/cron/digests`) automatically emails due Weekly (Mondays), 15-Day, and Monthly digests with accumulated totals at the top, tamper-locked shift log in the middle, and **Daily Summary — Everything Completed Each Day** at the bottom.
+   - Outbound email supports **Verified Resend Domain**, **Free Gmail SMTP (`SMTP_USER` + `SMTP_PASS` via `nodemailer`)** for emailing any client domain, and Resend sandbox fallback.
 
-4. **Executive 1-Page PDF Commercial Invoice (`src/components/InvoiceGeneratorModal.tsx`, `src/app/globals.css`)**
-   - `@media print` with `print-color-adjust: exact`, zero blank top gap, side-by-side Payment Instructions + Totals fitting cleanly on 1 single PDF page.
-   - Structured Payout Details Builder (Wise, PH Bank, Payoneer, PayPal, GCash) in Settings.
+4. **Single-Page Executive PDF Commercial Invoice (`src/components/InvoiceGeneratorModal.tsx`, `src/app/globals.css`)**
+   - Portaled directly under `<body>` with `display: none` print isolation so Print / Save PDF always renders **one** clean, single-page invoice with zero duplicates and `print-color-adjust: exact`.
 
-5. **Super Admin Console (`/dashboard/admin`)**
-   - Strictly server-gated (`requireSuperAdmin()` in `src/lib/admin.ts`).
-   - Privacy-first: never exposes user passwords, OAuth refresh tokens, bank details, TINs, or private shift contents.
-   - Manage all users manually (Grant 7/12/30-Day Pro Trials, Permanent Pro, Downgrade to Free, Sweep Expired Trials, Delete Spam Users) and monitor live integration health.
+5. **Direct Google Sign-In & Pro-Gated Google Drive (`src/app/api/google/connect/route.ts`, `src/app/api/google/callback/route.ts`)**
+   - Direct Google OAuth live on Vercel (`https://shiftpulse-drab.vercel.app/api/google/callback`) for both **Continue with Google** and **Connect Google Drive**.
+   - **Google Drive Auto-Share** and **Auto-Email** are strictly gated to **Pro** on Settings and Client cards.
 
-6. **Direct Google OAuth (`/api/google/connect` & `/api/google/callback`)**
-   - Handles both **Continue with Google** (`/login`) and **Connect Google Drive** (`/dashboard/settings`) using a single redirect URI: `https://shiftpulse-drab.vercel.app/api/google/callback`.
-   - Completely bypasses Supabase's disabled Google provider toggle.
-
----
-
-## Remaining External Dashboard Setup (Required Outside the Codebase)
-
-These 3 items cannot be set by code alone — they must be saved in your external dashboards (and can be monitored live in **Super Admin Console → Live Platform & Integration Health**):
-
-1. **Google Sign-In & Google Drive** *(fixes `"Google sign-in keys are not configured on the server yet"`)*
-   - Create an OAuth 2.0 Web Client in [Google Cloud Console](https://console.cloud.google.com) (enable **Google Drive API**, add Authorized Redirect URI `https://shiftpulse-drab.vercel.app/api/google/callback`).
-   - Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in **Vercel → Settings → Environment Variables** and click **Redeploy**.
-
-2. **Emailing External Client Domains via Resend**
-   - Verify a custom domain in **Resend → Domains** and update `RESEND_FROM_EMAIL` in Vercel (e.g. `ShiftPulse <reports@yourdomain.com>`). Without a verified domain, Resend's sandbox sender only delivers to your own Resend account email.
-
-3. **Polar.sh Live Payments**
-   - Organization review has been submitted; once Polar approves it, live card payments turn on automatically.
-   - Ensure Polar Webhook (`https://shiftpulse-drab.vercel.app/api/webhook/polar`) signing secret is set as `POLAR_WEBHOOK_SECRET` in Vercel alongside `POLAR_SERVER=production`.
+6. **4-Tab Super Admin Console, In-App Support Chat & Manual Payment Portal (`/dashboard/admin`, `src/components/SupportChatWidget.tsx`, `src/components/UpgradeModal.tsx`)**
+   - Strictly server-gated (`requireSuperAdmin()` in `src/lib/admin.ts`) with privacy isolation (never exposes passwords, OAuth tokens, bank details, TINs, or private shift notes).
+   - Organized into 4 tabs: **Users & Access**, **Support Inbox** (live unread badges + instant 2-way chat), **Payments & Portal** (GCash `09618128589` + expandable/downloadable GoTyme QR + mandatory Privacy & Security Terms checkbox + 1-click Pro approval), and **System Health**.
+   - Public `/privacy` and `/terms` pages + `sitemap.xml` + `robots.txt` + optional `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` meta tag for Google Search Console indexing.

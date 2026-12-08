@@ -88,9 +88,13 @@ function buildSmartFallbackSummary(input: SummarizeInput): {
       );
     }
     if (pendingTasks.length > 0) {
-      sections.push(`Next shift priorities: ${pendingTasks.join("; ")}.`);
+      sections.push(`Up next: ${pendingTasks.join("; ")}.`);
+    } else if (rawLines.length > 0 && doneTasks.length > 0) {
+      sections.push(`Notes: ${rawLines.slice(0, 2).join(" ")}`);
     } else {
-      sections.push("Status: All shift priorities are up to date with no open blockers.");
+      sections.push(
+        `Everything above is wrapped up for ${input.clientName} — let me know if anything needs a quick follow-up next shift.`
+      );
     }
     return { summary: sections.join("\n"), suggestedDeliverables };
   }
@@ -98,36 +102,38 @@ function buildSmartFallbackSummary(input: SummarizeInput): {
   // Executive tone
   const durationBit =
     input.durationMinutes > 0
-      ? ` (${formatMinutesLabel(input.durationMinutes)} logged, ${input.presenceScore}% active presence)`
+      ? ` (${formatMinutesLabel(input.durationMinutes)} logged, ${input.presenceScore}% active)`
       : "";
-  sections.push(`Shift Summary for ${input.clientName}${durationBit}:`);
+  sections.push(`Shift wrap-up for ${input.clientName}${durationBit}:`);
 
   if (effectiveDone.length > 0) {
     sections.push(
-      `Key Accomplishments:\n${effectiveDone.map((item) => `• ${item}`).join("\n")}`
+      `Completed:\n${effectiveDone.map((item) => `• ${item}`).join("\n")}`
     );
   } else {
     sections.push(
-      `Key Accomplishments:\n• Completed scheduled ${input.rolePack} responsibilities and monitored priority queues.`
+      `Completed:\n• Handled scheduled ${input.rolePack} tasks and kept active queues moving.`
     );
   }
 
   if (checkinNotes.length > 0) {
     sections.push(
-      `Verified Activity Highlights:\n${checkinNotes.slice(0, 4).map((c) => `• ${c}`).join("\n")}`
+      `Progress check-ins:\n${checkinNotes.slice(0, 4).map((c) => `• ${c}`).join("\n")}`
     );
   }
 
   if (tools.length > 0) {
-    sections.push(`Tools & Platforms Used: ${tools.join(", ")}.`);
+    sections.push(`Tools used: ${tools.join(", ")}.`);
   }
 
   if (pendingTasks.length > 0) {
-    sections.push(`Next Shift Priorities: ${pendingTasks.join("; ")}.`);
+    sections.push(`Next shift focus: ${pendingTasks.join("; ")}.`);
   } else if (rawLines.length > 0 && doneTasks.length > 0) {
-    sections.push(`Additional Notes: ${rawLines.slice(0, 2).join(" ")}`);
+    sections.push(`Notes: ${rawLines.slice(0, 2).join(" ")}`);
   } else {
-    sections.push("Handoff Status: All items are updated and ready for client review. No open blockers.");
+    sections.push(
+      `Everything logged above is ready on your end — feel free to flag any priority changes for the next shift.`
+    );
   }
 
   return {
@@ -152,7 +158,7 @@ function buildPrompt(input: SummarizeInput): string {
   return [
     "You are an executive assistant for a remote professional writing an end-of-shift proof-of-work standup for their international client.",
     toneGuide,
-    "Rules: Be honest and factual using ONLY the data provided. Do NOT invent completed work. Do NOT use markdown bold asterisks (**), hashtags, or em-dashes. Keep it under 160 words.",
+    "Rules: Write like a real human remote professional addressing their client directly. Be factual using ONLY the data provided. Do NOT invent completed work. Never use robotic phrases like 'Handoff Status: All items are updated and ready for client review. No open blockers.' Do NOT use markdown bold asterisks (**), hashtags, or em-dashes. Keep it under 150 words.",
     "",
     `Client: ${input.clientName}`,
     `Role: ${input.rolePack}`,
