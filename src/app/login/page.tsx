@@ -50,7 +50,10 @@ function LoginForm() {
     searchParams.get("error")
       ? {
           type: "error",
-          text: "Authentication callback failed. Please try signing in again.",
+          text:
+            searchParams.get("error") === "auth_callback_failed"
+              ? "Authentication callback failed. Please try signing in again."
+              : searchParams.get("error") || "Authentication failed.",
         }
       : null
   );
@@ -114,36 +117,17 @@ function LoginForm() {
     router.refresh();
   }
 
-  async function handleGoogleSignIn() {
+  function handleGoogleSignIn() {
     setLoading(true);
     setFeedback(null);
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        ...(includeDriveScope
-          ? {
-              scopes: "https://www.googleapis.com/auth/drive.file",
-              queryParams: { access_type: "offline", prompt: "consent" },
-            }
-          : {}),
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}${includeDriveScope ? "&drive=1" : ""}`,
-      },
+    const params = new URLSearchParams({
+      mode: "login",
+      next: nextPath,
     });
-
-    if (error) {
-      setLoading(false);
-      const isDisabled = error.message
-        .toLowerCase()
-        .includes("provider is not enabled");
-      setFeedback({
-        type: "error",
-        text: isDisabled
-          ? "Google sign-in needs to be toggled ON in Supabase Dashboard → Authentication → Providers → Google. You can sign in with email & password below right now."
-          : error.message,
-      });
+    if (includeDriveScope) {
+      params.set("drive", "1");
     }
+    window.location.href = `/api/google/connect?${params.toString()}`;
   }
 
   return (

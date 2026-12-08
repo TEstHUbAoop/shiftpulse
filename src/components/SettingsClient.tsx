@@ -475,10 +475,21 @@ export function SettingsClient({
                 {isPro ? (
                   profile.subscription_status === "super_admin" ||
                   !profile.polar_customer_id ? (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-center text-xs font-semibold text-emerald-800">
-                      {profile.subscription_status === "super_admin"
-                        ? "Super Admin · Permanent Pro Access"
-                        : "Pro Workspace Active"}
+                    <div className="space-y-2.5">
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-center text-xs font-semibold text-emerald-800">
+                        {profile.subscription_status === "super_admin"
+                          ? "Super Admin · Permanent Pro Access"
+                          : "Pro Workspace Active"}
+                      </div>
+                      {proProductId && (
+                        <a
+                          href={`/api/checkout?products=${encodeURIComponent(proProductId)}`}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+                        >
+                          Preview Polar Pro Checkout
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
                     </div>
                   ) : (
                     <a
