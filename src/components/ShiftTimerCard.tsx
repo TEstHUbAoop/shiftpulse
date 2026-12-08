@@ -664,8 +664,12 @@ export function ShiftTimerCard({
   return (
     <>
       <section className="surface-card overflow-hidden rounded-2xl">
-        {/* Captivating Deep Navy Timer Header */}
-        <div className="executive-hero-bg px-6 py-7 text-white sm:px-8">
+        {/* Executive Timer Header (Upgraded Pro Aura for Pro Tier) */}
+        <div
+          className={`px-6 py-7 text-white sm:px-8 ${
+            isPro ? "pro-hero-bg" : "executive-hero-bg"
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span
@@ -678,6 +682,11 @@ export function ShiftTimerCard({
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                 {activeShift ? "Live Verified Session" : "Ready to Clock In"}
               </span>
+              {isPro && (
+                <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-emerald-300">
+                  PRO
+                </span>
+              )}
             </div>
 
             {selectedClient && (

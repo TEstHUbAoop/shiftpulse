@@ -504,14 +504,15 @@ export default async function MarketingLandingPage() {
             </div>
 
             {/* Pro */}
-            <div className="executive-hero-bg flex flex-col justify-between rounded-2xl p-8 text-white shadow-xl">
+            <div className="pro-hero-bg relative flex flex-col justify-between overflow-hidden rounded-2xl p-8 text-white ring-1 ring-emerald-400/30">
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-emerald-400 via-sky-400 to-emerald-300" />
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
                     ShiftPulse Pro
                   </span>
                   <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                    $79/yr saves 27%
+                    Most Popular · Save 27%
                   </span>
                 </div>
                 <div className="mt-3 flex items-baseline gap-1">
