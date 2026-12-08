@@ -2,10 +2,7 @@ import { redirect } from "next/navigation";
 import { getSupabaseAdminClient, requireSuperAdmin } from "@/lib/admin";
 import { adminGetInbox } from "@/actions/support";
 import { adminGetPayments } from "@/actions/payments";
-import {
-  AdminInboxPanel,
-  AdminPaymentsPanel,
-} from "@/components/AdminOperationsPanels";
+import { DEFAULT_MAINTENANCE_NOTE } from "@/types/support";
 import {
   SuperAdminClient,
   type AdminUserRow,
@@ -154,29 +151,29 @@ export default async function SuperAdminPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <SuperAdminClient
-        currentAdminId={adminUser.userId}
-        users={users}
-        stats={{
-          totalUsers: users.length,
-          proUsers,
-          trialUsers,
-          totalClients: (clients ?? []).length,
-          totalShifts: (shifts ?? []).length,
-          totalInvoices: (invoices ?? []).length,
-        }}
-        health={health}
-      />
-
-      <AdminInboxPanel initialThreads={inboxRes.data?.threads ?? []} />
-
-      {paymentsRes.data && (
-        <AdminPaymentsPanel
-          initialRequests={paymentsRes.data.requests}
-          initialConfig={paymentsRes.data.config}
-        />
-      )}
-    </div>
+    <SuperAdminClient
+      currentAdminId={adminUser.userId}
+      users={users}
+      stats={{
+        totalUsers: users.length,
+        proUsers,
+        trialUsers,
+        totalClients: (clients ?? []).length,
+        totalShifts: (shifts ?? []).length,
+        totalInvoices: (invoices ?? []).length,
+      }}
+      health={health}
+      initialThreads={inboxRes.data?.threads ?? []}
+      initialPaymentRequests={paymentsRes.data?.requests ?? []}
+      initialPaymentConfig={
+        paymentsRes.data?.config ?? {
+          polarLive: false,
+          instructions: "",
+          paymentLink: "",
+          qrUrl: "",
+          maintenanceNote: DEFAULT_MAINTENANCE_NOTE,
+        }
+      }
+    />
   );
 }

@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   Activity,
   CheckCircle2,
   Clock,
+  CreditCard,
   Crown,
   Database,
   FileText,
+  Inbox,
   Mail,
   Receipt,
   RefreshCw,
@@ -24,6 +26,15 @@ import {
   adminEnforceExpiredTrials,
   adminGrantProPlan,
 } from "@/actions/admin";
+import {
+  AdminInboxPanel,
+  AdminPaymentsPanel,
+} from "@/components/AdminOperationsPanels";
+import type {
+  AdminPaymentRow,
+  AdminThread,
+  PaymentConfig,
+} from "@/types/support";
 
 export interface AdminUserRow {
   id: string;
@@ -57,6 +68,9 @@ interface SuperAdminClientProps {
     totalInvoices: number;
   };
   health: SystemHealthItem[];
+  initialThreads: AdminThread[];
+  initialPaymentRequests: AdminPaymentRow[];
+  initialPaymentConfig: PaymentConfig;
 }
 
 type PlanActionOption =
@@ -67,12 +81,18 @@ type PlanActionOption =
   | "super_admin"
   | "free";
 
+type AdminTab = "users" | "inbox" | "payments" | "health";
+
 export function SuperAdminClient({
   currentAdminId,
   users,
   stats,
   health,
+  initialThreads,
+  initialPaymentRequests,
+  initialPaymentConfig,
 }: SuperAdminClientProps) {
+  const [activeTab, setActiveTab] = useState<AdminTab>("users");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<
     "all" | "pro" | "trial" | "free" | "super_admin"
@@ -86,6 +106,24 @@ export function SuperAdminClient({
     text: string;
   } | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    function syncFromHash() {
+      const h = window.location.hash.replace("#", "");
+      if (h === "inbox" || h === "payments" || h === "health" || h === "users") {
+        setActiveTab(h);
+      }
+    }
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, []);
+
+  const unreadInboxCount = initialThreads.reduce((s, t) => s + t.unread, 0);
+  const pendingPaymentsCount = initialPaymentRequests.filter(
+    (r) => r.status === "pending"
+  ).length;
+  const healthWarningsCount = health.filter((h) => h.status !== "ready").length;
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -308,39 +346,127 @@ export function SuperAdminClient({
         </div>
       </div>
 
-      {/* Live System & Integration Readiness */}
-      <section className="surface-card rounded-2xl p-5">
-        <div className="flex items-center gap-2">
-          <Database className="h-4 w-4 text-slate-700" />
-          <h2 className="text-sm font-bold text-slate-900">
-            Live Platform &amp; Integration Health
-          </h2>
-        </div>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {health.map((item) => (
-            <div
-              key={item.name}
-              className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+      {/* Dedicated Super Admin Section Tabs */}
+      <div className="surface-card flex flex-wrap items-center gap-1.5 rounded-2xl p-1.5">
+        {(
+          [
+            {
+              id: "users",
+              label: "Users & Access",
+              icon: Users,
+              badge: stats.totalUsers,
+              badgeStyle: "bg-slate-200 text-slate-700",
+            },
+            {
+              id: "inbox",
+              label: "Support Inbox",
+              icon: Inbox,
+              badge: unreadInboxCount,
+              badgeStyle: "bg-emerald-500 text-slate-950",
+            },
+            {
+              id: "payments",
+              label: "Payments & Portal",
+              icon: CreditCard,
+              badge: pendingPaymentsCount,
+              badgeStyle: "bg-amber-400 text-slate-950",
+            },
+            {
+              id: "health",
+              label: "System Health",
+              icon: Database,
+              badge: healthWarningsCount,
+              badgeStyle: "bg-amber-100 text-amber-800",
+            },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveTab(tab.id);
+                window.history.replaceState(null, "", `#${tab.id}`);
+              }}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition sm:flex-initial ${
+                isActive
+                  ? "bg-[#0F172A] text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }`}
             >
-              {item.status === "ready" ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              ) : (
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <Icon
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  isActive ? "text-emerald-400" : "text-slate-500"
+                }`}
+              />
+              <span>{tab.label}</span>
+              {tab.badge > 0 && (
+                <span
+                  className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
+                    isActive && tab.id === "users"
+                      ? "bg-white/20 text-white"
+                      : tab.badgeStyle
+                  }`}
+                >
+                  {tab.badge}
+                </span>
               )}
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-900">
-                  {item.name}
-                </div>
-                <div className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
-                  {item.detail}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB: System Health */}
+      {activeTab === "health" && (
+        <section className="surface-card rounded-2xl p-5">
+          <div className="flex items-center gap-2">
+            <Database className="h-4 w-4 text-slate-700" />
+            <h2 className="text-sm font-bold text-slate-900">
+              Live Platform &amp; Integration Health
+            </h2>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {health.map((item) => (
+              <div
+                key={item.name}
+                className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+              >
+                {item.status === "ready" ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                ) : (
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                )}
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900">
+                    {item.name}
+                  </div>
+                  <div className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+                    {item.detail}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
 
-      {/* User Directory & Plan Control */}
+      {/* TAB: Support Inbox */}
+      {activeTab === "inbox" && (
+        <AdminInboxPanel initialThreads={initialThreads} />
+      )}
+
+      {/* TAB: Payments & Manual Activation */}
+      {activeTab === "payments" && (
+        <AdminPaymentsPanel
+          initialRequests={initialPaymentRequests}
+          initialConfig={initialPaymentConfig}
+        />
+      )}
+
+      {/* TAB: User Directory & Plan Control */}
+      {activeTab === "users" && (
       <section className="surface-card overflow-hidden rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2">
@@ -541,6 +667,7 @@ export function SuperAdminClient({
           </table>
         </div>
       </section>
+      )}
     </div>
   );
 }
