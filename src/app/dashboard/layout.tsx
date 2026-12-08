@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getProProductId } from "@/lib/polar";
 import { DashboardNav } from "@/components/DashboardNav";
+import { SupportChatWidget } from "@/components/SupportChatWidget";
+import { adminGetUnreadCount } from "@/actions/support";
 
 export default async function DashboardLayout({
   children,
@@ -24,6 +26,7 @@ export default async function DashboardLayout({
     .single();
 
   const isSuperAdmin = profile?.subscription_status === "super_admin";
+  const adminUnread = isSuperAdmin ? await adminGetUnreadCount() : 0;
 
   return (
     <div className="min-h-screen bg-[#F3F5F8] text-[#0F172A]">
@@ -32,6 +35,7 @@ export default async function DashboardLayout({
         fullName={profile?.full_name ?? null}
         planTier={profile?.plan_tier === "pro" ? "pro" : "free"}
         isSuperAdmin={isSuperAdmin}
+        adminUnread={adminUnread}
         proProductId={getProProductId()}
       />
       <div className="lg:pl-64">
@@ -39,6 +43,7 @@ export default async function DashboardLayout({
           {children}
         </main>
       </div>
+      <SupportChatWidget isSuperAdmin={isSuperAdmin} />
     </div>
   );
 }

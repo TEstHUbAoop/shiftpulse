@@ -24,6 +24,7 @@ interface DashboardNavProps {
   fullName: string | null;
   planTier: "free" | "pro";
   isSuperAdmin?: boolean;
+  adminUnread?: number;
   proProductId: string;
 }
 
@@ -47,6 +48,7 @@ export function DashboardNav({
   fullName,
   planTier,
   isSuperAdmin = false,
+  adminUnread = 0,
   proProductId,
 }: DashboardNavProps) {
   const pathname = usePathname();
@@ -100,7 +102,12 @@ export function DashboardNav({
                     isActive ? "text-emerald-400" : "text-slate-400"
                   }`}
                 />
-                <span>{item.label}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.href === "/dashboard/admin" && adminUnread > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[11px] font-bold text-slate-950">
+                    {adminUnread}
+                  </span>
+                )}
               </Link>
             );
           })}

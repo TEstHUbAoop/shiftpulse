@@ -1,5 +1,11 @@
 import { redirect } from "next/navigation";
 import { getSupabaseAdminClient, requireSuperAdmin } from "@/lib/admin";
+import { adminGetInbox } from "@/actions/support";
+import { adminGetPayments } from "@/actions/payments";
+import {
+  AdminInboxPanel,
+  AdminPaymentsPanel,
+} from "@/components/AdminOperationsPanels";
 import {
   SuperAdminClient,
   type AdminUserRow,
@@ -15,6 +21,11 @@ export default async function SuperAdminPage() {
   }
 
   const admin = getSupabaseAdminClient();
+
+  const [inboxRes, paymentsRes] = await Promise.all([
+    adminGetInbox(),
+    adminGetPayments(),
+  ]);
 
   const [
     { data: authList },
@@ -143,18 +154,29 @@ export default async function SuperAdminPage() {
   ];
 
   return (
-    <SuperAdminClient
-      currentAdminId={adminUser.userId}
-      users={users}
-      stats={{
-        totalUsers: users.length,
-        proUsers,
-        trialUsers,
-        totalClients: (clients ?? []).length,
-        totalShifts: (shifts ?? []).length,
-        totalInvoices: (invoices ?? []).length,
-      }}
-      health={health}
-    />
+    <div className="space-y-6">
+      <SuperAdminClient
+        currentAdminId={adminUser.userId}
+        users={users}
+        stats={{
+          totalUsers: users.length,
+          proUsers,
+          trialUsers,
+          totalClients: (clients ?? []).length,
+          totalShifts: (shifts ?? []).length,
+          totalInvoices: (invoices ?? []).length,
+        }}
+        health={health}
+      />
+
+      <AdminInboxPanel initialThreads={inboxRes.data?.threads ?? []} />
+
+      {paymentsRes.data && (
+        <AdminPaymentsPanel
+          initialRequests={paymentsRes.data.requests}
+          initialConfig={paymentsRes.data.config}
+        />
+      )}
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseAdminClient } from "@/lib/admin";
+import { getSupabaseAdminClient, sweepExpiredPlans } from "@/lib/admin";
 import { buildClientDigest, type DigestFrequency } from "@/lib/digest";
 import { sendPeriodDigestEmail } from "@/lib/email";
 import type { Client } from "@/types/database";
@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
   const force = request.nextUrl.searchParams.get("force") === "1";
   const now = new Date();
   const db = getSupabaseAdminClient();
+  const sweep = await sweepExpiredPlans(db);
 
   const { data: clients, error } = await db
     .from("clients")
@@ -94,5 +95,9 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ranAt: now.toISOString(), results });
+  return NextResponse.json({
+    ranAt: now.toISOString(),
+    expiredPlansDowngraded: sweep.downgraded,
+    results,
+  });
 }

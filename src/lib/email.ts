@@ -373,3 +373,55 @@ export async function sendPeriodDigestEmail(
     };
   }
 }
+
+export async function sendNotificationEmail(params: {
+  to: string;
+  subject: string;
+  heading: string;
+  body: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+}): Promise<SendStandupEmailResult> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL || "ShiftPulse <onboarding@resend.dev>";
+
+  if (!apiKey) {
+    return { success: false, status: "skipped", error: "RESEND_API_KEY is not configured." };
+  }
+
+  const resend = new Resend(apiKey);
+  const cta =
+    params.ctaLabel && params.ctaUrl
+      ? `<div style="margin-top: 20px;"><a href="${escapeHtml(params.ctaUrl)}" style="display: inline-block; padding: 10px 18px; background-color: #0F172A; color: #FFFFFF; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600;">${escapeHtml(params.ctaLabel)}</a></div>`
+      : "";
+
+  const html = `<!DOCTYPE html><html><body style="margin:0;padding:32px 16px;background:#F3F5F8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;color:#0F172A;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;">
+      <tr><td style="padding:20px 26px;background:#0F172A;color:#34D399;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">ShiftPulse</td></tr>
+      <tr><td style="padding:26px;">
+        <h1 style="margin:0 0 10px 0;font-size:18px;color:#0F172A;">${escapeHtml(params.heading)}</h1>
+        <div style="font-size:14px;line-height:1.6;color:#334155;white-space:pre-wrap;">${escapeHtml(params.body)}</div>
+        ${cta}
+      </td></tr>
+    </table></body></html>`;
+
+  try {
+    const { error } = await resend.emails.send({
+      from: fromEmail,
+      to: [params.to],
+      subject: params.subject,
+      html,
+    });
+    if (error) {
+      return { success: false, status: "failed", error: formatResendError(error.message, params.to) };
+    }
+    return { success: true, status: "sent" };
+  } catch (err) {
+    return {
+      success: false,
+      status: "failed",
+      error: err instanceof Error ? err.message : "Failed to send notification.",
+    };
+  }
+}

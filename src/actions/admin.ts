@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getSupabaseAdminClient, requireSuperAdmin } from "@/lib/admin";
+import {
+  getSupabaseAdminClient,
+  requireSuperAdmin,
+  sweepExpiredPlans,
+} from "@/lib/admin";
 
 export interface AdminActionResult {
   success: boolean;
@@ -157,50 +161,21 @@ export async function adminEnforceExpiredTrials(): Promise<AdminActionResult> {
 
   try {
     const admin = getSupabaseAdminClient();
-    const { data: trials, error } = await admin
-      .from("profiles")
-      .select("id, subscription_status")
-      .eq("plan_tier", "pro")
-      .like("subscription_status", "trial_until_%");
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    const today = new Date().toISOString().slice(0, 10);
-    const expiredIds = (trials ?? [])
-      .filter((row) => {
-        const dateStr = (row.subscription_status || "").replace("trial_until_", "");
-        return /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && dateStr < today;
-      })
-      .map((row) => row.id);
-
-    if (expiredIds.length === 0) {
-      return {
-        success: true,
-        message: "No expired Pro trials found today.",
-      };
-    }
-
-    const { error: updateErr } = await admin
-      .from("profiles")
-      .update({ plan_tier: "free", subscription_status: "trial_expired" })
-      .in("id", expiredIds);
-
-    if (updateErr) {
-      return { success: false, error: updateErr.message };
-    }
+    const res = await sweepExpiredPlans(admin);
+    if (res.error) return { success: false, error: res.error };
 
     revalidatePath("/dashboard/admin");
     return {
       success: true,
-      message: `Downgraded ${expiredIds.length} expired trial account${expiredIds.length === 1 ? "" : "s"} back to Free.`,
+      message:
+        res.downgraded === 0
+          ? "No expired trials or manual plans found today."
+          : `Downgraded ${res.downgraded} expired account${res.downgraded === 1 ? "" : "s"} back to Free.`,
     };
   } catch (err) {
     return {
       success: false,
-      error:
-        err instanceof Error ? err.message : "Failed to check expired trials.",
+      error: err instanceof Error ? err.message : "Failed to check expired plans.",
     };
   }
 }
