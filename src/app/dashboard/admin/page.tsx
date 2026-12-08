@@ -98,6 +98,11 @@ export default async function SuperAdminPage() {
   const resendFrom = process.env.RESEND_FROM_EMAIL || "";
   const resendIsSandbox =
     !resendFrom || resendFrom.toLowerCase().includes("onboarding@resend.dev");
+  const smtpConfigured = Boolean(
+    process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim()
+  );
+  const emailReady =
+    (Boolean(process.env.RESEND_API_KEY) && !resendIsSandbox) || smtpConfigured;
   const googleConfigured = Boolean(
     process.env.GOOGLE_CLIENT_ID?.trim() &&
       process.env.GOOGLE_CLIENT_SECRET?.trim() &&
@@ -126,13 +131,14 @@ export default async function SuperAdminPage() {
         : "Missing POLAR_ACCESS_TOKEN or POLAR_PRO_PRODUCT_ID in Vercel.",
     },
     {
-      name: "Resend Outbound Email",
-      status: process.env.RESEND_API_KEY && !resendIsSandbox ? "ready" : "warning",
-      detail: !process.env.RESEND_API_KEY
-        ? "RESEND_API_KEY is missing in Vercel."
-        : resendIsSandbox
-          ? "Using sandbox sender (owner email only). Verify a custom domain in Resend to email any client domain."
-          : "Custom verified domain configured for all client email domains.",
+      name: "Outbound Email Delivery",
+      status: emailReady ? "ready" : "warning",
+      detail:
+        Boolean(process.env.RESEND_API_KEY) && !resendIsSandbox
+          ? "Resend custom domain verified — delivers to any client email domain."
+          : smtpConfigured
+            ? "Gmail SMTP active — all Pro users can email any client domain."
+            : "Add free Gmail SMTP (SMTP_USER & SMTP_PASS) OR verify a custom domain in Resend to email any client domain.",
     },
     {
       name: "Google Sign-In & Drive OAuth",

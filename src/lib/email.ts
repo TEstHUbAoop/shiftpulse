@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { Resend } from "resend";
 import type { BillingCurrency, CompletedTask } from "@/types/database";
 import { formatDurationMinutes, formatCurrency } from "@/lib/fx";
@@ -40,27 +41,125 @@ function formatResendError(rawMessage: string, toEmail: string): string {
     lower.includes("verify a domain") ||
     lower.includes("own email address")
   ) {
-    return `Resend sandbox mode only delivers to your own Resend account email. To email ${toEmail} (or any external email domain), verify a custom domain in Resend → Domains and update RESEND_FROM_EMAIL in Vercel — or use Copy Report to paste into any email/Slack right now.`;
+    return `Resend sandbox mode only delivers to your own account email. Add SMTP_USER & SMTP_PASS (free Gmail App Password) OR a verified Resend domain in Vercel so all Pro users can email ${toEmail} and any external domain.`;
   }
   return rawMessage;
+}
+
+async function dispatchHtmlEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<SendStandupEmailResult> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL?.trim() || "ShiftPulse <onboarding@resend.dev>";
+  const resendHasVerifiedDomain =
+    Boolean(apiKey) && !fromEmail.toLowerCase().includes("onboarding@resend.dev");
+
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, "");
+  const smtpHost = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
+  const smtpPort = Number(process.env.SMTP_PORT || 465);
+  const smtpFrom =
+    process.env.SMTP_FROM?.trim() ||
+    (smtpUser ? `ShiftPulse <${smtpUser}>` : "");
+
+  // 1. Prefer verified custom Resend domain when configured
+  if (resendHasVerifiedDomain && apiKey) {
+    try {
+      const resend = new Resend(apiKey);
+      const { error } = await resend.emails.send({
+        from: fromEmail,
+        to: [params.to],
+        subject: params.subject,
+        html: params.html,
+      });
+      if (error) {
+        return {
+          success: false,
+          status: "failed",
+          error: formatResendError(error.message, params.to),
+        };
+      }
+      return { success: true, status: "sent" };
+    } catch (err) {
+      return {
+        success: false,
+        status: "failed",
+        error: err instanceof Error ? err.message : "Failed to dispatch email.",
+      };
+    }
+  }
+
+  // 2. Otherwise use free Gmail / custom SMTP (delivers to ANY client email domain!)
+  if (smtpUser && smtpPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+      });
+      await transporter.sendMail({
+        from: smtpFrom,
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+      });
+      return { success: true, status: "sent" };
+    } catch (err) {
+      return {
+        success: false,
+        status: "failed",
+        error:
+          err instanceof Error
+            ? `SMTP delivery error: ${err.message}`
+            : "SMTP delivery failed.",
+      };
+    }
+  }
+
+  // 3. Fallback to Resend sandbox (owner email only)
+  if (apiKey) {
+    try {
+      const resend = new Resend(apiKey);
+      const { error } = await resend.emails.send({
+        from: fromEmail,
+        to: [params.to],
+        subject: params.subject,
+        html: params.html,
+      });
+      if (error) {
+        return {
+          success: false,
+          status: "failed",
+          error: formatResendError(error.message, params.to),
+        };
+      }
+      return { success: true, status: "sent" };
+    } catch (err) {
+      return {
+        success: false,
+        status: "failed",
+        error: err instanceof Error ? err.message : "Failed to dispatch email.",
+      };
+    }
+  }
+
+  return {
+    success: false,
+    status: "skipped",
+    error: "No outbound email provider configured (set SMTP_USER/SMTP_PASS or RESEND_API_KEY).",
+  };
 }
 
 export async function sendStandupEmail(
   params: SendStandupEmailParams
 ): Promise<SendStandupEmailResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const fromEmail =
-    process.env.RESEND_FROM_EMAIL || "ShiftPulse <onboarding@resend.dev>";
-
-  if (!apiKey) {
-    return {
-      success: false,
-      status: "skipped",
-      error: "RESEND_API_KEY is not configured.",
-    };
-  }
-
-  const resend = new Resend(apiKey);
   const shiftDate = new Date(params.endedAt).toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
@@ -159,33 +258,11 @@ export async function sendStandupEmail(
   </body>
 </html>`;
 
-  try {
-    const { error } = await resend.emails.send({
-      from: fromEmail,
-      to: [params.to],
-      subject: `[Standup] ${params.workerName} — ${durationLabel} (${shiftDate})`,
-      html,
-    });
-
-    if (error) {
-      return {
-        success: false,
-        status: "failed",
-        error: formatResendError(error.message, params.to),
-      };
-    }
-
-    return {
-      success: true,
-      status: "sent",
-    };
-  } catch (err) {
-    return {
-      success: false,
-      status: "failed",
-      error: err instanceof Error ? err.message : "Failed to dispatch email.",
-    };
-  }
+  return dispatchHtmlEmail({
+    to: params.to,
+    subject: `[Standup] ${params.workerName} — ${durationLabel} (${shiftDate})`,
+    html,
+  });
 }
 
 export interface SendPeriodDigestEmailParams {
@@ -214,19 +291,6 @@ export interface SendPeriodDigestEmailParams {
 export async function sendPeriodDigestEmail(
   params: SendPeriodDigestEmailParams
 ): Promise<SendStandupEmailResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const fromEmail =
-    process.env.RESEND_FROM_EMAIL || "ShiftPulse <onboarding@resend.dev>";
-
-  if (!apiKey) {
-    return {
-      success: false,
-      status: "skipped",
-      error: "RESEND_API_KEY is not configured.",
-    };
-  }
-
-  const resend = new Resend(apiKey);
   const durationLabel = formatDurationMinutes(params.totalMinutes);
 
   const shiftsRowsHtml = params.reportLinks
@@ -351,29 +415,11 @@ export async function sendPeriodDigestEmail(
   </body>
 </html>`;
 
-  try {
-    const { error } = await resend.emails.send({
-      from: fromEmail,
-      to: [params.to],
-      subject: `[${params.periodLabel} Report] ${params.workerName} (${durationLabel}, ${params.avgPresenceScore}% Active)`,
-      html,
-    });
-
-    if (error) {
-      return {
-        success: false,
-        status: "failed",
-        error: formatResendError(error.message, params.to),
-      };
-    }
-    return { success: true, status: "sent" };
-  } catch (err) {
-    return {
-      success: false,
-      status: "failed",
-      error: err instanceof Error ? err.message : "Failed to send digest.",
-    };
-  }
+  return dispatchHtmlEmail({
+    to: params.to,
+    subject: `[${params.periodLabel} Report] ${params.workerName} (${durationLabel}, ${params.avgPresenceScore}% Active)`,
+    html,
+  });
 }
 
 export async function sendNotificationEmail(params: {
@@ -384,15 +430,6 @@ export async function sendNotificationEmail(params: {
   ctaLabel?: string;
   ctaUrl?: string;
 }): Promise<SendStandupEmailResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const fromEmail =
-    process.env.RESEND_FROM_EMAIL || "ShiftPulse <onboarding@resend.dev>";
-
-  if (!apiKey) {
-    return { success: false, status: "skipped", error: "RESEND_API_KEY is not configured." };
-  }
-
-  const resend = new Resend(apiKey);
   const cta =
     params.ctaLabel && params.ctaUrl
       ? `<div style="margin-top: 20px;"><a href="${escapeHtml(params.ctaUrl)}" style="display: inline-block; padding: 10px 18px; background-color: #0F172A; color: #FFFFFF; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600;">${escapeHtml(params.ctaLabel)}</a></div>`
@@ -408,22 +445,9 @@ export async function sendNotificationEmail(params: {
       </td></tr>
     </table></body></html>`;
 
-  try {
-    const { error } = await resend.emails.send({
-      from: fromEmail,
-      to: [params.to],
-      subject: params.subject,
-      html,
-    });
-    if (error) {
-      return { success: false, status: "failed", error: formatResendError(error.message, params.to) };
-    }
-    return { success: true, status: "sent" };
-  } catch (err) {
-    return {
-      success: false,
-      status: "failed",
-      error: err instanceof Error ? err.message : "Failed to send notification.",
-    };
-  }
+  return dispatchHtmlEmail({
+    to: params.to,
+    subject: params.subject,
+    html,
+  });
 }
